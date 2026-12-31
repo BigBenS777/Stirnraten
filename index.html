@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stirnraten! – Das Party-Spiel</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #ffffff;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .bg-party {
+            background: radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.25) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(236, 72, 153, 0.22) 0%, transparent 45%),
+                        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 1) 0%, #0b0f19 100%);
+        }
+
+        .category-card {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+        .category-card:active {
+            transform: scale(0.96);
+        }
+        @media (hover: hover) {
+            .category-card:hover {
+                transform: translateY(-4px);
+            }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            60% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes wordSlide {
+            0% { transform: scale(0.85) translateY(15px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-word {
+            animation: wordSlide 0.22s ease-out forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* Dynamische Wort-Größenklassen für Quer- und Hochformat */
+        .game-word-short {
+            font-size: clamp(3rem, 12vw, 7.2rem);
+            line-height: 1.05;
+        }
+        .game-word-medium {
+            font-size: clamp(2.4rem, 9.5vw, 5.8rem);
+            line-height: 1.08;
+        }
+        .game-word-long {
+            font-size: clamp(1.9rem, 7.2vw, 4.4rem);
+            line-height: 1.12;
+        }
+        @media (orientation: landscape) and (max-height: 550px) {
+            .game-word-short { font-size: clamp(2.8rem, 15vh, 6rem); }
+            .game-word-medium { font-size: clamp(2.3rem, 12.5vh, 4.8rem); }
+            .game-word-long { font-size: clamp(1.8rem, 10vh, 3.8rem); }
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 4px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-party min-h-screen w-full overflow-x-hidden flex flex-col">
+
+    <!-- ==================== 1. STARTBILDSCHIRM ==================== -->
+    <div id="screen-home" class="w-full max-w-5xl mx-auto px-4 py-5 sm:py-7 flex-1 flex flex-col">
+
+        <!-- Top Utility Bar -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-fuchsia-300 backdrop-blur-md">
+                <span>🎉</span> Party-Edition
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-fullscreen-home" title="Vollbildmodus" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-bold text-slate-200 border border-white/10">
+                    ⛶ <span class="hidden sm:inline">Vollbild</span>
+                </button>
+                <button id="btn-open-settings" title="Einstellungen & Hausregeln" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-bold text-slate-200 border border-white/10 flex items-center gap-1.5">
+                    <span>⚙️</span> <span>Regeln & Setup</span>
+                </button>
+                <button id="btn-open-custom" class="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 active:scale-95 transition text-xs sm:text-sm font-bold text-white shadow-lg shadow-cyan-500/20 flex items-center gap-1">
+                    <span>＋</span> <span class="hidden sm:inline">Eigene Kategorie</span><span class="sm:hidden">Eigene</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <header class="text-center mb-5">
+            <h1 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent drop-shadow-sm">
+                STIRNRATEN!
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-md mx-auto">
+                Handy an die Stirn, nach vorn kippen für <span class="text-emerald-400 font-bold">Richtig</span>, nach oben für <span class="text-orange-400 font-bold">Weiter</span>!
+            </p>
+        </header>
+
+        <!-- Modus-Umschalter: Einzelrunde vs. Team-Modus -->
+        <div class="max-w-md w-full mx-auto mb-5 bg-slate-900/80 border border-white/10 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 backdrop-blur-xl shadow-lg">
+            <button id="mode-btn-solo" class="py-2.5 rounded-xl text-sm font-extrabold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md">
+                👤 Einzelrunde
+            </button>
+            <button id="mode-btn-team" class="py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-300 hover:bg-white/10">
+                🏆 Team-Modus
+            </button>
+        </div>
+
+        <!-- Aktives Team-Banner (nur sichtbar im laufenden Team-Modus) -->
+        <section id="team-active-banner" class="hidden mb-5 bg-slate-900/85 border border-fuchsia-500/40 rounded-3xl p-4 sm:p-5 backdrop-blur-xl shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3">
+                    <div id="team-turn-dot" class="w-4 h-4 rounded-full bg-fuchsia-500 ring-4 ring-fuchsia-500/30 shrink-0"></div>
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-400" id="team-round-info">Runde 1 von 3</div>
+                        <h2 class="text-lg sm:text-xl font-black text-white" id="team-turn-title">Team 1 ist dran!</h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-edit-teams" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition">
+                        ✏️ Teams / Neustart
+                    </button>
+                </div>
+            </div>
+            <!-- Mini-Scoreboard -->
+            <div id="team-mini-scoreboard" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <!-- Wird per JS befüllt -->
+            </div>
+            <p class="text-xs text-fuchsia-200/80 mt-3 font-medium">
+                👇 Wähle unten eine Kategorie für diesen Zug!
+            </p>
+        </section>
+
+        <!-- Kompakte Schnell-Einstellungen -->
+        <section class="bg-slate-900/75 border border-white/10 rounded-3xl p-3.5 sm:p-4 mb-5 backdrop-blur-xl shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Rundenzeit -->
+                <div class="flex items-center gap-2 flex-1 min-w-[210px]">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">⏱️ Zeit:</span>
+                    <div class="grid grid-cols-4 gap-1 bg-slate-950/60 p-1 rounded-xl border border-white/5 flex-1">
+                        <button data-time="30" class="time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:bg-white/10">30s</button>
+                        <button data-time="60" class="time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow">60s</button>
+                        <button data-time="90" class="time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:bg-white/10">90s</button>
+                        <button data-time="120" class="time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:bg-white/10">120s</button>
+                    </div>
+                </div>
+
+                <!-- Schnell-Schalter: Kippen, Sound, Hausregeln-Info -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="quick-toggle-tilt" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1.5">
+                        <span>📱</span> <span id="quick-tilt-label">Kippen An</span>
+                    </button>
+                    <button id="quick-toggle-sound" class="px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                        <span id="quick-sound-icon">🔊</span> <span id="quick-sound-label">Sound</span>
+                    </button>
+                    <span id="active-rules-badge" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold">
+                        ⚖️ Hausregeln aktiv
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kategorien-Bereich -->
+        <main class="flex-1">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <h2 class="text-lg sm:text-xl font-extrabold text-white">Kategorie wählen</h2>
+                <span id="category-count-badge" class="text-xs text-slate-400 font-medium">20 Kategorien</span>
+            </div>
+
+            <!-- Horizontale Filterleiste -->
+            <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-2 -mx-1 px-1">
+                <button data-filter="all" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg">✨ Alle</button>
+                <button data-filter="klassiker" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-white/10 text-slate-300 hover:bg-white/15">⭐ Klassiker</button>
+                <button data-filter="action" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-white/10 text-slate-300 hover:bg-white/15">🎭 Lustig & Action</button>
+                <button data-filter="popkultur" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-white/10 text-slate-300 hover:bg-white/15">🎬 Popkultur</button>
+                <button data-filter="adult" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-red-500/20 border border-red-500/40 text-red-300 hover:bg-red-500/30">🔥 16+</button>
+                <button data-filter="custom" class="filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/30">✍️ Eigene</button>
+            </div>
+
+            <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-10">
+                <!-- Kategorien werden per JS gerendert -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== 2. COUNTDOWN-BILDSCHIRM ==================== -->
+    <div id="screen-countdown" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+        <button id="btn-cancel-countdown" class="absolute top-5 left-5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-sm font-bold text-slate-200 transition">
+            ✕ Abbrechen
+        </button>
+
+        <!-- Team-Banner im Countdown -->
+        <div id="countdown-team-banner" class="hidden mb-3 px-4 py-1.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-sm font-extrabold text-fuchsia-200">
+            Team 1 ist dran!
+        </div>
+
+        <div id="countdown-category-badge" class="px-4 py-1.5 rounded-full bg-white/10 text-sm font-bold text-amber-300 mb-4">
+            Kategorie
+        </div>
+
+        <!-- Regel-Banner für Spezialkategorien -->
+        <div id="countdown-rule-banner" class="hidden mb-5 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500/25 via-rose-500/25 to-fuchsia-500/25 border border-amber-400/50 text-base sm:text-xl font-black text-amber-200 shadow-lg animate-pulse">
+            🤫 NUR PANTOMIME – Nicht sprechen!
+        </div>
+
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">
+            📱 Handy an die Stirn halten!
+        </h2>
+        <p id="countdown-hint" class="text-slate-400 text-sm sm:text-base mb-8 max-w-md">
+            Nullpunkt wird kalibriert…
+        </p>
+
+        <div id="countdown-number" class="font-display text-8xl sm:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-300 to-fuchsia-500 drop-shadow-2xl">
+            3
+        </div>
+    </div>
+
+    <!-- ==================== 3. SPIELBILDSCHIRM ==================== -->
+    <div id="screen-play" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col select-none overflow-hidden">
+
+        <!-- Vollbild-Farbfeedback Overlay -->
+        <div id="feedback-overlay" class="pointer-events-none fixed inset-0 z-30 opacity-0 transition-opacity duration-150 flex flex-col items-center justify-center">
+            <div id="feedback-icon" class="text-7xl sm:text-8xl mb-2"></div>
+            <div id="feedback-text" class="font-display text-4xl sm:text-6xl font-black tracking-wider uppercase text-white drop-shadow-lg"></div>
+        </div>
+
+        <!-- Pause-Overlay -->
+        <div id="pause-overlay" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+            <div class="bg-slate-900 border border-white/15 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl">
+                <div class="text-5xl mb-2">⏸️</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-white mb-1">Pausiert</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-6">Timer & Kipp-Steuerung sind angehalten.</p>
+                <div class="flex flex-col gap-3">
+                    <button id="btn-resume-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 active:scale-95 font-extrabold text-white shadow-lg transition">
+                        ▶ Weiter spielen
+                    </button>
+                    <button id="btn-recalibrate-pause" class="w-full py-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 active:scale-95 font-bold text-cyan-200 transition">
+                        🎯 Neu kalibrieren (Stirn-Position)
+                    </button>
+                    <button id="btn-end-from-pause" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-rose-500/25 hover:text-rose-200 active:scale-95 font-bold text-slate-300 transition">
+                        ⏹ Runde beenden
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Obere Statusleiste -->
+        <div class="relative z-20 w-full px-3 sm:px-4 pt-3 pb-2 flex items-center justify-between gap-2 sm:gap-3 bg-gradient-to-b from-black/75 to-transparent">
+            <div class="flex items-center gap-1.5">
+                <button id="btn-pause-game" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-bold text-white backdrop-blur-md transition">
+                    ⏸️ <span class="hidden sm:inline">Pause</span>
+                </button>
+                <button id="btn-fullscreen-play" title="Vollbild" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-bold text-white backdrop-blur-md transition">
+                    ⛶
+                </button>
+            </div>
+
+            <!-- Timer & Fortschrittsbalken -->
+            <div class="flex-1 max-w-md flex flex-col items-center">
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="play-timer" class="font-display text-2xl sm:text-3xl font-black text-white tabular-nums">60</span>
+                    <span class="text-xs font-bold text-slate-400 uppercase">Sek</span>
+                    <span id="play-skips-hud" class="hidden ml-2 px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[11px] font-extrabold">
+                        ⏭️ 3 übrig
+                    </span>
+                </div>
+                <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+                    <div id="play-progress" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-all duration-1000 ease-linear" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Punktestand -->
+            <div class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-display font-black text-sm sm:text-base backdrop-blur-md">
+                ★ <span id="play-score">0</span>
+            </div>
+        </div>
+
+        <!-- Spielfläche mit 2 riesigen Tipp-Zonen -->
+        <div class="relative flex-1 w-full flex">
+            <!-- Linke Tipp-Fläche: ÜBERSPRINGEN -->
+            <button id="zone-skip" class="w-1/2 h-full flex flex-col items-start justify-end p-4 sm:p-7 bg-gradient-to-r from-orange-600/20 to-transparent active:bg-orange-500/30 border-r border-white/5 transition-colors focus:outline-none group">
+                <div class="flex flex-col items-center opacity-55 group-active:opacity-100 transition">
+                    <span class="text-2xl sm:text-3xl mb-0.5">⏭️</span>
+                    <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-orange-300">Überspringen</span>
+                </div>
+            </button>
+
+            <!-- Rechte Tipp-Fläche: RICHTIG -->
+            <button id="zone-correct" class="w-1/2 h-full flex flex-col items-end justify-end p-4 sm:p-7 bg-gradient-to-l from-emerald-600/20 to-transparent active:bg-emerald-500/30 transition-colors focus:outline-none group">
+                <div class="flex flex-col items-center opacity-55 group-active:opacity-100 transition">
+                    <span class="text-2xl sm:text-3xl mb-0.5">✅</span>
+                    <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-300">Richtig!</span>
+                </div>
+            </button>
+
+            <!-- Zentraler Begriff -->
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
+                <div id="play-category-label" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-slate-400 mb-2 bg-black/45 px-3 py-1 rounded-full backdrop-blur-sm">
+                    Kategorie
+                </div>
+                <div id="play-word" class="game-word-medium font-display font-black text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)] max-w-4xl break-words">
+                    Begriff
+                </div>
+                <div id="tilt-indicator" class="hidden mt-4 flex flex-col items-center gap-1.5">
+                    <div class="text-[11px] sm:text-xs font-semibold text-cyan-200/90 bg-slate-900/75 border border-cyan-400/25 px-3 py-1 rounded-full backdrop-blur-sm">
+                        ↓ Nach vorn = <span class="text-emerald-400 font-bold">Richtig</span> &nbsp;|&nbsp; ↑ Nach oben = <span class="text-orange-400 font-bold">Weiter</span>
+                    </div>
+                    <div class="w-40 h-1.5 bg-white/15 rounded-full overflow-hidden relative">
+                        <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-white/40 -translate-x-1/2"></div>
+                        <div id="tilt-visual-dot" class="absolute top-0 bottom-0 w-5 rounded-full bg-cyan-400 transition-all duration-75" style="left: calc(50% - 10px);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. AUSWERTUNGSBILDSCHIRM ==================== -->
+    <div id="screen-results" class="hidden w-full max-w-2xl mx-auto px-4 py-6 sm:py-8 flex-1 flex flex-col">
+        <div class="bg-slate-900/85 border border-white/10 rounded-3xl p-5 sm:p-8 backdrop-blur-xl shadow-2xl flex flex-col flex-1">
+
+            <div class="text-center mb-5">
+                <div class="text-5xl mb-1.5" id="result-emoji">🏆</div>
+                <div class="text-xs font-bold uppercase tracking-widest text-fuchsia-400 mb-1" id="result-category">Kategorie</div>
+                <h2 class="text-5xl sm:text-6xl font-black font-display text-white">
+                    <span id="result-score">0</span> <span class="text-2xl sm:text-3xl text-slate-400 font-bold">Punkte</span>
+                </h2>
+                <div id="result-score-breakdown" class="hidden text-xs font-bold text-amber-300 mt-1">
+                    5 Richtig − 2 Abzug (Überspringen)
+                </div>
+                <p id="result-comment" class="text-slate-300 text-sm sm:text-base mt-1.5 font-medium">
+                    Super gemacht!
+                </p>
+            </div>
+
+            <!-- Statistik-Pills -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-3 text-center">
+                    <div class="text-2xl font-black text-emerald-400" id="result-correct-count">0</div>
+                    <div class="text-xs font-bold text-emerald-200/80 uppercase">Erraten</div>
+                </div>
+                <div class="bg-orange-500/15 border border-orange-500/30 rounded-2xl p-3 text-center">
+                    <div class="text-2xl font-black text-orange-400" id="result-skip-count">0</div>
+                    <div class="text-xs font-bold text-orange-200/80 uppercase">Übersprungen</div>
+                </div>
+            </div>
+
+            <!-- Hinweis zur nachträglichen Korrektur -->
+            <div class="text-center text-[11px] sm:text-xs text-slate-400 mb-2.5">
+                💡 Tipp: Tippe auf ein Wort, um es nachträglich zwischen <b>Richtig</b> & <b>Übersprungen</b> zu korrigieren.
+            </div>
+
+            <!-- Liste der gespielten Wörter -->
+            <div class="flex-1 overflow-y-auto max-h-72 sm:max-h-80 pr-1 mb-5 space-y-2" id="result-words-list">
+                <!-- Wörter werden per JS eingefügt -->
+            </div>
+
+            <!-- Aktions-Buttons (Solo vs. Team) -->
+            <div id="result-actions-solo" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-auto">
+                <button id="btn-play-again" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 active:scale-95 transition font-extrabold text-white shadow-lg shadow-fuchsia-600/25">
+                    🔄 Nochmal spielen
+                </button>
+                <button id="btn-back-home" class="w-full py-3.5 px-5 rounded-2xl bg-white/10 hover:bg-white/15 active:scale-95 transition font-bold text-white border border-white/10">
+                    🏠 Zu den Kategorien
+                </button>
+            </div>
+
+            <div id="result-actions-team" class="hidden mt-auto">
+                <button id="btn-team-next" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 active:scale-95 transition font-extrabold text-base text-white shadow-lg shadow-emerald-600/25">
+                    ✅ Punkte übernehmen & Nächstes Team →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. SIEGEREHRUNG (TEAM-MODUS) ==================== -->
+    <div id="screen-podium" class="hidden fixed inset-0 z-40 bg-party overflow-y-auto flex flex-col items-center justify-center p-4">
+        <canvas id="confetti-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-0"></canvas>
+        <div class="relative z-10 bg-slate-900/85 border border-white/15 rounded-3xl p-6 sm:p-8 max-w-lg w-full backdrop-blur-xl shadow-2xl text-center">
+            <div class="text-6xl mb-2 animate-bounce">🏆</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">Siegerehrung</div>
+            <h2 id="podium-winner-title" class="text-3xl sm:text-4xl font-black font-display text-white mb-5">
+                Team 1 gewinnt!
+            </h2>
+
+            <div id="podium-ranking-list" class="space-y-2.5 mb-7 text-left">
+                <!-- Rangliste per JS -->
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="btn-podium-rematch" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 active:scale-95 font-extrabold text-white shadow-lg transition">
+                    🔄 Nochmal spielen
+                </button>
+                <button id="btn-podium-new" class="w-full py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-white border border-white/10 transition">
+                    🏠 Neues Spiel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EINSTELLUNGEN & HAUSREGELN ==================== -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-extrabold text-white flex items-center gap-2">
+                    <span>⚙️</span> Einstellungen & Hausregeln
+                </h3>
+                <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Steuerung & Sensorik -->
+                <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-4 space-y-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-cyan-300">📱 Steuerung & Feedback</div>
+
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-bold text-white">Kipp-Steuerung</div>
+                            <div class="text-[11px] text-slate-400">Automatische Nullpunkt-Kalibrierung</div>
+                        </div>
+                        <button id="toggle-tilt" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-500 transition-colors">
+                            <span id="toggle-tilt-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6 shadow"></span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                        <span class="text-sm font-semibold text-slate-200">Kipp-Richtung umkehren</span>
+                        <button id="toggle-invert-tilt" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-700 transition-colors">
+                            <span id="toggle-invert-tilt-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1 shadow"></span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                        <span class="text-sm font-semibold text-slate-200">Vibration (Haptik)</span>
+                        <button id="toggle-vibration" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-500 transition-colors">
+                            <span id="toggle-vibration-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6 shadow"></span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                        <span class="text-sm font-semibold text-slate-200">Soundeffekte</span>
+                        <button id="toggle-sound-modal" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 items-center rounded-full bg-emerald-500 transition-colors">
+                            <span id="toggle-sound-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-6 shadow"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hausregeln -->
+                <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-4 space-y-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-amber-300">⚖️ Hausregeln</div>
+
+                    <div>
+                        <div class="text-sm font-bold text-white mb-1.5">Überspring-Limit pro Runde</div>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-xl border border-white/5">
+                            <button data-skiplimit="0" class="skiplimit-btn py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">Unbegrenzt</button>
+                            <button data-skiplimit="3" class="skiplimit-btn py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10">Max. 3×</button>
+                            <button data-skiplimit="5" class="skiplimit-btn py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10">Max. 5×</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                        <div>
+                            <div class="text-sm font-bold text-white">−1 Punkt pro Überspringen</div>
+                            <div class="text-[11px] text-slate-400">Wird in der Auswertung abgezogen</div>
+                        </div>
+                        <button id="toggle-skip-penalty" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-700 transition-colors">
+                            <span id="toggle-skip-penalty-knob" class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1 shadow"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sitzungs-Gedächtnis -->
+                <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold text-white">Gespielte Wörter</div>
+                        <div class="text-[11px] text-slate-400">Verhindert doppelte Wörter am Abend</div>
+                    </div>
+                    <button id="btn-reset-memory" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 hover:bg-rose-500/30 text-xs font-bold text-rose-200 transition shrink-0">
+                        🗑️ Zurücksetzen
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-done-settings" class="mt-5 w-full py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 font-extrabold text-white shadow-lg">
+                Fertig
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TEAM-MODUS SETUP ==================== -->
+    <div id="modal-team-setup" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-extrabold text-white flex items-center gap-2">
+                    <span>🏆</span> Team-Modus einrichten
+                </h3>
+                <button id="btn-close-team-setup" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Anzahl Teams</label>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-950 p-1 rounded-xl border border-white/5">
+                        <button data-teamcount="2" class="teamcount-btn py-2 rounded-lg text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">2 Teams</button>
+                        <button data-teamcount="3" class="teamcount-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10">3 Teams</button>
+                        <button data-teamcount="4" class="teamcount-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10">4 Teams</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Team-Namen</label>
+                    <div id="team-names-inputs" class="space-y-2">
+                        <!-- Per JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Runden pro Team</label>
+                    <div class="grid grid-cols-4 gap-1.5 bg-slate-950 p-1 rounded-xl border border-white/5">
+                        <button data-teamrounds="1" class="teamrounds-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10">1</button>
+                        <button data-teamrounds="2" class="teamrounds-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10">2</button>
+                        <button data-teamrounds="3" class="teamrounds-btn py-2 rounded-lg text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">3</button>
+                        <button data-teamrounds="5" class="teamrounds-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10">5</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-start-team-game" class="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 active:scale-95 font-extrabold text-white shadow-lg transition">
+                🚀 Team-Spiel starten
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EIGENE KATEGORIE ERSTELLEN / BEARBEITEN ==================== -->
+    <div id="modal-custom" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h3 id="custom-modal-title" class="text-xl font-extrabold text-white flex items-center gap-2">
+                    <span>✍️</span> Eigene Kategorie
+                </h3>
+                <button id="btn-close-custom" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 font-bold">✕</button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Name der Kategorie</label>
+                    <input id="custom-cat-name" type="text" maxlength="32" placeholder="z.B. Insider-Witze, WG-Party..." class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Emoji wählen</label>
+                    <div id="custom-emoji-picker" class="flex flex-wrap gap-1.5">
+                        <!-- Per JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Begriffe (Komma oder neue Zeile, min. 3)</label>
+                    <textarea id="custom-words-input" rows="5" placeholder="z.B.&#10;Einhorn&#10;Kaffeemaschine&#10;Moonwalk&#10;Pizza Hawaii" class="w-full rounded-xl bg-slate-950 border border-white/15 p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+                </div>
+
+                <div id="custom-error" class="hidden text-xs font-bold text-rose-400">
+                    Bitte gib einen Namen und mindestens 3 verschiedene Wörter ein!
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 mt-4">
+                <button id="btn-cancel-custom" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-bold text-slate-200 transition">
+                    Abbrechen
+                </button>
+                <button id="btn-save-custom" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 active:scale-95 text-sm font-extrabold text-white shadow-lg transition">
+                    💾 Speichern
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST / HINWEIS-BOX ==================== -->
+    <div id="toast-box" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-300 max-w-[90vw]">
+        <div id="toast-message" class="px-5 py-2.5 rounded-full bg-slate-800/95 border border-white/20 text-white text-xs sm:text-sm font-bold shadow-2xl text-center"></div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIK ==================== -->
+    <script>
+        /**
+         * =================================================================
+         * 1. KATEGORIEN & WORTLISTEN (19 Kategorien × 35 Wörter + Mix)
+         * =================================================================
+         */
+        const BUILTIN_CATEGORIES = [
+            {
+                id: 'mix',
+                title: 'Zufalls-Mix',
+                subtitle: 'Alles bunt gemischt!',
+                icon: '🎲',
+                group: 'mix',
+                gradient: 'from-violet-600 via-indigo-600 to-cyan-600',
+                isMix: true,
+                words: []
+            },
+            {
+                id: 'tiere',
+                title: 'Tiere',
+                subtitle: 'Einfach, süß & lustig',
+                icon: '🦥',
+                group: 'klassiker',
+                gradient: 'from-emerald-500 to-teal-700',
+                words: [
+                    'Faultier', 'Pinguin', 'Flamingo', 'Waschbär', 'Känguru',
+                    'Tintenfisch', 'Chamäleon', 'Erdmännchen', 'Stinktier', 'Giraffe',
+                    'Nilpferd', 'Eichhörnchen', 'Fledermaus', 'Seepferdchen', 'Papagei',
+                    'Igel', 'Krokodil', 'Panda', 'Gorilla', 'Pfau',
+                    'Delfin', 'Maulwurf', 'Strauß', 'Biber', 'Koala',
+                    'Schnabeltier', 'Qualle', 'Hamster', 'Frosch', 'Esel',
+                    'Alpaka', 'Glühwürmchen', 'Murmeltier', 'Pelikan', 'Schildkröte'
+                ]
+            },
+            {
+                id: 'essen',
+                title: 'Essen & Trinken',
+                subtitle: 'Lecker & zum Anbeißen',
+                icon: '🌮',
+                group: 'klassiker',
+                gradient: 'from-amber-500 to-orange-600',
+                words: [
+                    'Döner', 'Spaghetti', 'Brezel', 'Sushi', 'Pommes',
+                    'Zwiebel', 'Chili', 'Käsefondue', 'Kaffee', 'Pizza Hawaii',
+                    'Currywurst', 'Schokobrunnen', 'Avocado', 'Knoblauch', 'Waffel',
+                    'Popcorn', 'Zuckerwatte', 'Eis am Stiel', 'Taco', 'Lasagne',
+                    'Sauerkraut', 'Pfannkuchen', 'Bubble Tea', 'Espresso', 'Kaugummi',
+                    'Gummibärchen', 'Zitrone', 'Melone', 'Bratwurst', 'Tiramisu',
+                    'Käsespätzle', 'Nachos', 'Erdbeerkuchen', 'Croissant', 'Ramen'
+                ]
+            },
+            {
+                id: 'pantomime',
+                title: 'Pantomime',
+                subtitle: 'Perfekt zum Nachmachen',
+                icon: '🎭',
+                group: 'action',
+                specialHint: 'Nur Pantomime!',
+                ruleBanner: '🤫 NUR PANTOMIME – Nicht sprechen!',
+                gradient: 'from-fuchsia-500 to-purple-700',
+                words: [
+                    'Auf Lego treten', 'Selfie machen', 'Zähneputzen', 'Bungee-Jumping', 'Angeln',
+                    'Staubsaugen', 'Niesen', 'Einparken', 'Seilspringen', 'Bügeln',
+                    'Zwiebeln schneiden', 'Tischtennis spielen', 'Ski fahren', 'Bogenschießen', 'Hula-Hoop',
+                    'Gitarre spielen', 'Krawatte binden', 'Kaugummiblase platzen', 'Schuh zubinden', 'Moonwalk',
+                    'Melken', 'Reifen wechseln', 'Schlittschuhlaufen', 'Geschenk auspacken', 'Dirigieren',
+                    'Wäsche aufhängen', 'Yoga machen', 'Surfen', 'Schlagzeug spielen', 'Kissen aufschütteln',
+                    'Armdrücken', 'Schneemann bauen', 'Klettern', 'Schminken', 'Jonglieren'
+                ]
+            },
+            {
+                id: 'alltag',
+                title: 'Alltag',
+                subtitle: 'Dinge, die jeder kennt',
+                icon: '🧻',
+                group: 'klassiker',
+                gradient: 'from-sky-500 to-blue-700',
+                words: [
+                    'Klopapier', 'Staubsauger', 'Wecker', 'Einkaufswagen', 'Zahnbürste',
+                    'Toaster', 'Regenschirm', 'Kopfhörer', 'Korkenzieher', 'Wäscheklammer',
+                    'Föhn', 'Mikrowelle', 'Kaffeemaschine', 'Schuhlöffel', 'Nagelknipser',
+                    'Taschenlampe', 'Pflaster', 'Rucksack', 'Sonnenbrille', 'Kugelschreiber',
+                    'Tacker', 'Bügeleisen', 'Gießkanne', 'Schlüsselbund', 'Mausefalle',
+                    'Wärmflasche', 'Powerbank', 'Klebeband', 'Sparschwein', 'Thermoskanne',
+                    'Flaschenöffner', 'Eieruhr', 'Luftpumpe', 'Kehrblech', 'Ladekabel'
+                ]
+            },
+            {
+                id: 'berufe',
+                title: 'Berufe',
+                subtitle: 'Vom Clown bis zum Pilot',
+                icon: '👩‍🚒',
+                group: 'klassiker',
+                gradient: 'from-indigo-500 to-violet-700',
+                words: [
+                    'Zahnarzt', 'Clown', 'DJ', 'Feuerwehrmann', 'Influencer',
+                    'Detektiv', 'Pilot', 'Balletttänzer', 'Türsteher', 'Zauberer',
+                    'Astronaut', 'Bäcker', 'Friseur', 'Polizist', 'Kellner',
+                    'Schiedsrichter', 'Rettungsschwimmer', 'Tätowierer', 'Dirigent', 'Tierarzt',
+                    'Busfahrer', 'Briefträger', 'Stuntman', 'Gärtner', 'Koch',
+                    'Müllmann', 'Fotograf', 'Archäologe', 'Youtuber', 'Barkeeper',
+                    'Schornsteinfeger', 'Richter', 'Florist', 'Mechaniker', 'Synchronsprecher'
+                ]
+            },
+            {
+                id: 'filme',
+                title: 'Filme & Serien',
+                subtitle: 'Kino, Kult & Cartoons',
+                icon: '🎬',
+                group: 'popkultur',
+                gradient: 'from-rose-500 to-pink-700',
+                words: [
+                    'Harry Potter', 'SpongeBob', 'Darth Vader', 'Shrek', 'Titanic',
+                    'Super Mario', 'Batman', 'Squid Game', 'Der König der Löwen', 'Pikachu',
+                    'Spider-Man', 'Homer Simpson', 'Elsa (Die Eiskönigin)', 'Gollum', 'Minions',
+                    'Jurassic Park', 'James Bond', 'Jack Sparrow', 'Barbie', 'Stranger Things',
+                    'Haus des Geldes', 'Sherlock Holmes', 'Winnie Puuh', 'Avatar', 'Matrix',
+                    'Findet Nemo', 'Joker', 'Wednesday', 'Asterix & Obelix', 'Dobby',
+                    'Game of Thrones', 'Breaking Bad', 'Toy Story', 'Forrest Gump', 'Simpsons'
+                ]
+            },
+            {
+                id: 'peinlich',
+                title: 'Peinlich & Lustig',
+                subtitle: 'Typische Alltagspannen',
+                icon: '😳',
+                group: 'action',
+                gradient: 'from-yellow-500 to-amber-600',
+                words: [
+                    'Falsch zurückwinken', 'Schluckauf', 'Ohrwurm', 'Bad Hair Day', 'Schnarchen',
+                    'Funkloch', 'Bauchgrummeln', 'Stolpern', 'Verschlucken', 'Gähnen',
+                    'Spinat zwischen den Zähnen', 'Offener Hosenstall', 'Namen vergessen', 'Sprachnachricht abhören', 'Socken in Sandalen',
+                    'Im Regen ohne Schirm', 'Akku 1%', 'Gegen Glastür laufen', 'Verschlafen', 'Kaffee verschütten',
+                    'Falscher Chat', 'Lachanfall', 'Sonnenbrand', 'Gehirnfrost', 'Niesattacke',
+                    'Kalt duschen', 'Schlüssel vergessen', 'Sitzplatz verwechseln', 'Klebender Kaugummi', 'Fremdschämen',
+                    'Kassenbon verloren', 'Türe ziehen statt drücken', 'Stummgeschaltet im Call', 'Handy ins Gesicht fallen', 'Zahncreme auf dem Shirt'
+                ]
+            },
+            {
+                id: 'promis',
+                title: 'Promis',
+                subtitle: 'Stars, Genies & Mythen',
+                icon: '🌟',
+                group: 'popkultur',
+                gradient: 'from-cyan-500 to-teal-600',
+                words: [
+                    'Albert Einstein', 'Taylor Swift', 'Heidi Klum', 'Weihnachtsmann', 'Elon Musk',
+                    'Kleopatra', 'Mozart', 'Cristiano Ronaldo', 'Beyoncé', 'Angela Merkel',
+                    'Michael Jackson', 'Osterhase', 'Lionel Messi', 'Lady Gaga', 'Julius Cäsar',
+                    'Mona Lisa', 'Arnold Schwarzenegger', 'Billie Eilish', 'Stefan Raab', 'Elvis Presley',
+                    'Leonardo DiCaprio', 'Rihanna', 'Napoleon', 'Dwayne Johnson', 'Snoop Dogg',
+                    'Ed Sheeran', 'Zahnfee', 'Freddie Mercury', 'Shakira', 'Thomas Gottschalk',
+                    'Helene Fischer', 'Joko & Klaas', 'Keanu Reeves', 'Adele', 'Marilyn Monroe'
+                ]
+            },
+            {
+                id: 'typisch_deutsch',
+                title: 'Typisch Deutsch',
+                subtitle: 'Alman-Kultur pur!',
+                icon: '🥨',
+                group: 'klassiker',
+                gradient: 'from-amber-600 via-yellow-600 to-red-600',
+                words: [
+                    'Stoßlüften', 'Handtuch auf der Liege', 'Pfandflasche', 'Kehrwoche', 'Feierabendbier',
+                    'Gartenzwerg', 'Bürokratie', 'Autobahn', 'Sonntagsbrötchen', 'Tupperdose',
+                    'Zugverspätung', 'Kassenbon', 'Schrebergarten', 'Mülltrennung', 'Mittagsruhe',
+                    'Funktionsjacke', 'Brotzeit', 'Stammtisch', 'Abendbrot', 'Warentrenner',
+                    'Kippfenster', 'Bausparvertrag', 'TÜV', 'Birkenstock', 'Kaffee und Kuchen',
+                    'Ordnungsamt', 'Regenwetter', 'Kartoffelsalat', 'Wetterbericht', 'Nachbarschaftsstreit',
+                    'Pünktlichkeit', 'Schnäppchenjagd', 'Spargelzeit', 'Wanderstock', 'Thermomix'
+                ]
+            },
+            {
+                id: 'sport',
+                title: 'Sport & Spiele',
+                subtitle: 'Von Fußball bis UNO',
+                icon: '⚽',
+                group: 'klassiker',
+                gradient: 'from-lime-500 to-emerald-700',
+                words: [
+                    'Fußball', 'Bouldern', 'Schach', 'Mario Kart', 'Minigolf',
+                    'UNO', 'Tischtennis', 'Skifahren', 'Elfmeterschießen', 'Verstecken',
+                    'Basketball', 'Bowling', 'Monopoly', 'Dart', 'Schwimmen',
+                    'Volleyball', 'Badminton', 'Mensch ärgere dich nicht', 'Boxen', 'Joggen',
+                    'Jenga', 'Skateboard', 'Tennis', 'Eishockey', 'Billard',
+                    'Kegeln', 'Twister', 'Tauziehen', 'Trampolin', 'Sackhüpfen',
+                    'Poker', 'Reiten', 'Surfen', 'Turnen', 'Fangen'
+                ]
+            },
+            {
+                id: 'musik',
+                title: 'Musik & Songs',
+                subtitle: 'Beats, Bühnen & Ohrwürmer',
+                icon: '🎵',
+                group: 'popkultur',
+                gradient: 'from-pink-500 via-purple-600 to-indigo-700',
+                words: [
+                    'Luftgitarre', 'Karaoke', 'Ohrwurm', 'Schlagzeug', 'DJ',
+                    'Festival', 'Atemlos', 'Taylor Swift', 'Boyband', 'Gesangsunterricht',
+                    'Klavier', 'E-Gitarre', 'Konzert', 'Kopfhörer', 'Schlager',
+                    'Oper', 'Rap-Battle', 'Trompete', 'Geige', 'Chor',
+                    'Plattenspieler', 'Autotune', 'Headbangen', 'Zugabe', 'Bühnenlicht',
+                    'Mikrofon', 'Schallplatte', 'Beatboxen', 'Saxophon', 'Musical',
+                    'Soundcheck', 'Backstage', 'Spotify-Playlist', 'Flöte', 'Akkordeon'
+                ]
+            },
+            {
+                id: 'reisen',
+                title: 'Reisen & Orte',
+                subtitle: 'Fernweh & Urlaubsziele',
+                icon: '✈️',
+                group: 'klassiker',
+                gradient: 'from-cyan-500 to-blue-700',
+                words: [
+                    'Eiffelturm', 'Mallorca', 'Campingplatz', 'Flughafen', 'Achterbahn',
+                    'Oktoberfest', 'Pyramiden', 'Kreuzfahrtschiff', 'Strandkorb', 'New York',
+                    'Venedig', 'Freiheitsstatue', 'All-Inclusive', 'Koffer packen', 'Reisepass',
+                    'Sonnenschirm', 'Berghütte', 'Safari', 'Wüste', 'Regenwald',
+                    'Hotelbuffet', 'Zelt aufbauen', 'Autobahnraststätte', 'Freizeitpark', 'Schwimmbad',
+                    'Skiurlaub', 'Roadtrip', 'Leuchtturm', 'Schiefer Turm von Pisa', 'Big Ben',
+                    'Insel', 'Wasserfall', 'Bahnhof', 'Souvenir', 'Jetlag'
+                ]
+            },
+            {
+                id: 'fantasy',
+                title: 'Superhelden & Fantasy',
+                subtitle: 'Magie, Helden & Monster',
+                icon: '🧙‍♂️',
+                group: 'popkultur',
+                gradient: 'from-purple-600 via-violet-700 to-indigo-900',
+                words: [
+                    'Spider-Man', 'Harry Potter', 'Einhorn', 'Drache', 'Darth Vader',
+                    'Zauberstab', 'Vampir', 'Zeitmaschine', 'Lichtschwert', 'Iron Man',
+                    'Batman', 'Superman', 'Hulk', 'Wonder Woman', 'Thor',
+                    'Meerjungfrau', 'Werwolf', 'Zombie', 'Fee', 'Kobold',
+                    'Zaubertrank', 'Tarnkappe', 'Fliegender Teppich', 'Kristallkugel', 'Schatzkarte',
+                    'Ritter', 'Prinzessin', 'Gespenst', 'Alien', 'Yoda',
+                    'Gandalf', 'Flaschengeist', 'Phönix', 'Kryptonit', 'Superkraft'
+                ]
+            },
+            {
+                id: 'nostalgie',
+                title: '90er & 2000er Nostalgie',
+                subtitle: 'Kindheitserinnerungen pur!',
+                icon: '📼',
+                group: 'popkultur',
+                gradient: 'from-fuchsia-600 via-pink-600 to-amber-500',
+                words: [
+                    'Tamagotchi', 'Gameboy', 'VHS-Kassette', 'Nokia 3310', 'ICQ',
+                    'Diddl-Maus', 'Walkman', 'Kassetten-Bandsalat', 'Bravo-Poster', 'Pokémon-Karten',
+                    'Furby', 'Discman', 'MP3-Player', 'Röhrenfernseher', 'Telefonzelle',
+                    'Freundschaftsbuch', 'Beyblade', 'Schlaghose', 'Bauchtasche', 'Klingelton-Abo',
+                    'MSN Messenger', 'SchülerVZ', 'CD-Brenner', 'Windows XP', 'Floppy-Disk',
+                    'Gummitwist', 'Loom-Bänder', 'Yu-Gi-Oh!', 'Super Nintendo', 'Lavalampe',
+                    'Wählscheibe', 'Einwegkamera', 'Center Shock', 'Hubba Bubba', 'Buffy'
+                ]
+            },
+            {
+                id: 'internet',
+                title: 'Internet & Gaming',
+                subtitle: 'Memes, Streams & Pixel',
+                icon: '🎮',
+                group: 'popkultur',
+                gradient: 'from-blue-600 via-indigo-600 to-fuchsia-600',
+                words: [
+                    'Minecraft', 'WLAN-Passwort', 'TikTok-Tanz', 'Endboss', 'Influencer',
+                    'Meme', 'Ladebalken', 'Emoji', 'Spam-Mail', 'Livestream',
+                    'Fortnite', 'Controller', 'Headset', 'Lag / Ruckeln', 'Game Over',
+                    'Highscore', 'Cheatcode', 'Avatar', 'Hashtag', 'Filter',
+                    'Selfie-Stick', 'Algorithmus', 'Cookie-Banner', 'Passwort vergessen', 'Flugmodus',
+                    'Dark Mode', 'Screenshot', 'Sprachnachricht', 'Gruppenchat', 'Bluetooth',
+                    'VR-Brille', 'Speedrun', 'NPC', 'Clickbait', 'Update'
+                ]
+            },
+            {
+                id: 'geraeusche',
+                title: 'Geräusche & Imitationen',
+                subtitle: 'Ohne Worte, nur Sound!',
+                icon: '🔊',
+                group: 'action',
+                specialHint: 'Nur Geräusche!',
+                ruleBanner: '🔊 NUR GERÄUSCHE – Keine Wörter!',
+                gradient: 'from-teal-500 via-emerald-600 to-cyan-700',
+                words: [
+                    'Mikrowelle', 'Polizeisirene', 'Zahnarztbohrer', 'Rasenmäher', 'Popcorn',
+                    'Schnarchen', 'Kaffeemaschine', 'Gewitter', 'Staubsauger', 'Mücke',
+                    'Motorrad', 'Katze schnurren', 'Hund bellen', 'Hahn krähen', 'Frosch quaken',
+                    'Wecker klingeln', 'Korken knallen', 'Reißverschluss', 'Klatschen', 'Pfeifen',
+                    'Niesen', 'Schluckauf', 'Gähnen', 'Rülpsen', 'Herzschlag',
+                    'Uhr ticken', 'Regen prasseln', 'Feuerwerk', 'Hubschrauber', 'Zug abfahren',
+                    'Kettensäge', 'Föhn', 'Sprudelwasser', 'Gitarre stimmen', 'Schiffshorn'
+                ]
+            },
+            {
+                id: 'feste',
+                title: 'Feste & Feiern',
+                subtitle: 'Von Silvester bis Karneval',
+                icon: '🎊',
+                group: 'action',
+                gradient: 'from-orange-500 via-rose-500 to-pink-600',
+                words: [
+                    'Silvesterrakete', 'Glühwein', 'Konfetti', 'Geburtstagstorte', 'Tannenbaum',
+                    'Karneval', 'Polonaise', 'Überraschungsparty', 'Ostereier suchen', 'Halloween-Kürbis',
+                    'Wunderkerze', 'Geschenkpapier', 'Luftballon', 'Hochzeitstanz', 'Brautstrauß',
+                    'Sektempfang', 'Feuerwerk', 'Adventskalender', 'Lebkuchen', 'Nikolausstiefel',
+                    'Kostüm', 'Piñata', 'Grillparty', 'Lagerfeuer', 'Laternenumzug',
+                    'Zuckerstange', 'Weihnachtsmarkt', 'Schneeballschlacht', 'Bleigießen', 'Gästeliste',
+                    'Einladungskarte', 'Partyhut', 'Disco-Kugel', 'Gute Vorsätze', 'Geburtstagskerze'
+                ]
+            },
+            {
+                id: 'fsk16',
+                title: 'FSK 16 Party',
+                subtitle: 'Frech, heiß & ab 16+',
+                icon: '🔥',
+                group: 'adult',
+                ruleBanner: '🔥 FSK 16 – Ab 16 Jahren!',
+                gradient: 'from-red-600 via-rose-600 to-fuchsia-700',
+                isAdult: true,
+                words: [
+                    'Knutschfleck', 'One-Night-Stand', 'Tinder-Date', 'Walk of Shame', 'Katerfrühstück',
+                    'Flaschendrehen', 'Ghosting', 'Freundschaft Plus', 'Vorglühen', 'Bierpong',
+                    'Filmriss', 'Bodyshot', 'Wahrheit oder Pflicht', 'Peinliche Ex-Nachricht', 'Liebestöter',
+                    'Nacktbaden', 'Striptease', 'Kamasutra', 'Sexting', 'Fremdschämen',
+                    'Heißer Flirt', 'Tequila Shot', 'Kondom', 'Schlafzimmerblick', 'Beichte',
+                    'Peinliches Tattoo', 'Stripper', 'Kuss', 'Ausnüchtern', 'Love-Bombing',
+                    'Afterparty', 'Türsteher', 'Sturmfrei', 'Knutschen', 'Heimlich rausschleichen'
+                ]
+            },
+            {
+                id: 'fsk16_dates',
+                title: 'FSK 16: Dates & Flirts',
+                subtitle: 'Dating-Chaos & Romantik 16+',
+                icon: '💋',
+                group: 'adult',
+                ruleBanner: '🔥 FSK 16 – Dates & Flirts!',
+                gradient: 'from-rose-600 via-pink-700 to-red-800',
+                isAdult: true,
+                words: [
+                    'Ghosting', 'Knutschfleck', 'Blind Date', 'Tinder-Match', 'Peinliche Stille',
+                    'Korb kriegen', 'Schmetterlinge im Bauch', 'Ex-Partner', 'Anmachspruch', 'Walk of Shame',
+                    'Friends with Benefits', 'Liebesbrief', 'Erster Kuss', 'Candle-Light-Dinner', 'Red Flag',
+                    'Green Flag', 'Friendzone', 'Eifersucht', 'Liebeskummer', 'Herzklopfen',
+                    'Stalking auf Insta', 'Doppeldate', 'Speed-Dating', 'Hand in Hand', 'Augenkontakt',
+                    'Flirten an der Bar', 'Nummer zustecken', 'Kompliment', 'Kuschelabend', 'Netflix & Chill',
+                    'Romantischer Sonnenuntergang', 'Beziehungsstatus', 'Heimlicher Schwarm', 'Rote Rosen', 'Verliebt'
+                ]
+            }
+        ];
+
+        const CUSTOM_EMOJIS = ['✍️', '🎉', '🦄', '🍕', '🍻', '🎸', '🚀', '🧠', '🔥', '😂', '👑', '⚡'];
+        const TEAM_COLORS = [
+            { name: 'Violett', bg: 'bg-violet-500', border: 'border-violet-400/50', text: 'text-violet-300', hex: '#8b5cf6' },
+            { name: 'Cyan', bg: 'bg-cyan-500', border: 'border-cyan-400/50', text: 'text-cyan-300', hex: '#06b6d4' },
+            { name: 'Amber', bg: 'bg-amber-500', border: 'border-amber-400/50', text: 'text-amber-300', hex: '#f59e0b' },
+            { name: 'Rose', bg: 'bg-rose-500', border: 'border-rose-400/50', text: 'text-rose-300', hex: '#f43f5e' }
+        ];
+        const DEFAULT_TEAM_NAMES = ['Die Blitzdenker', 'Team Chaos', 'Stirn-Legenden', 'Party-Profis'];
+
+        /**
+         * =================================================================
+         * 2. AUDIO SYNTHESIZER & HAPTIK (Web Audio API + Vibration)
+         * =================================================================
+         */
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freq, duration, type = 'sine', volume = 0.2, startTimeOffset = 0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + startTimeOffset;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+            countdownBeep() { this.playTone(520, 0.13, 'triangle', 0.22); }
+            countdownGo() { this.playTone(820, 0.28, 'triangle', 0.28); }
+            correct() {
+                this.playTone(523.25, 0.11, 'sine', 0.25, 0);
+                this.playTone(659.25, 0.11, 'sine', 0.25, 0.08);
+                this.playTone(783.99, 0.22, 'sine', 0.28, 0.16);
+            }
+            skip() {
+                this.playTone(320, 0.12, 'sawtooth', 0.14, 0);
+                this.playTone(210, 0.20, 'sawtooth', 0.14, 0.09);
+            }
+            limitBuzz() {
+                this.playTone(150, 0.16, 'square', 0.16, 0);
+                this.playTone(130, 0.20, 'square', 0.16, 0.15);
+            }
+            timesUp() {
+                this.playTone(440, 0.18, 'sawtooth', 0.2, 0);
+                this.playTone(330, 0.22, 'sawtooth', 0.2, 0.18);
+                this.playTone(220, 0.40, 'sawtooth', 0.22, 0.38);
+            }
+            fanfare() {
+                this.playTone(523.25, 0.14, 'triangle', 0.25, 0);
+                this.playTone(659.25, 0.14, 'triangle', 0.25, 0.13);
+                this.playTone(783.99, 0.14, 'triangle', 0.25, 0.26);
+                this.playTone(1046.5, 0.45, 'triangle', 0.30, 0.39);
+            }
+        }
+        const sound = new SoundFX();
+
+        function triggerVibration(pattern) {
+            if (!state.vibrationEnabled) return;
+            try {
+                if (navigator.vibrate) navigator.vibrate(pattern);
+            } catch (_) {}
+        }
+
+        /**
+         * =================================================================
+         * 3. WAKE LOCK API (Display wach halten)
+         * =================================================================
+         */
+        let wakeLockSentinel = null;
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+            } catch (_) {}
+        }
+        async function releaseWakeLock() {
+            if (wakeLockSentinel) {
+                try { await wakeLockSentinel.release(); } catch (_) {}
+                wakeLockSentinel = null;
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (state.isPlaying || state.isCountingDown) && !state.isPaused) {
+                requestWakeLock();
+            }
+        });
+
+        /**
+         * =================================================================
+         * 4. PERSISTENZ (localStorage) & STATE
+         * =================================================================
+         */
+        const STORAGE_KEYS = {
+            CUSTOM_CATS: 'stirnraten_custom_categories_v1',
+            USED_WORDS: 'stirnraten_used_words_v1',
+            SETTINGS: 'stirnraten_settings_v1'
+        };
+
+        const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        const state = {
+            roundDuration: 60,
+            tiltEnabled: true,
+            invertTilt: false,
+            vibrationEnabled: true,
+            soundEnabled: true,
+            skipLimit: 0,        // 0 = unbegrenzt, 3, 5
+            skipPenalty: false,  // -1 Punkt pro Überspringen
+            isIOS: isIOSDevice,
+            mixIncludeAdult: false,
+            activeFilter: 'all',
+
+            // Eigene Kategorien & Session-Gedächtnis
+            customCategories: [],
+            usedWordsByCategory: {},
+
+            // Team-Modus
+            gameMode: 'solo', // 'solo' | 'team'
+            teamModeActive: false,
+            teamSetupCount: 2,
+            teamSetupRounds: 3,
+            teams: [], // { name, score, colorIdx }
+            currentTeamIdx: 0,
+            currentTeamRound: 1,
+            totalTeamRounds: 3,
+
+            // Laufende Runde
+            currentCategory: null,
+            isCountingDown: false,
+            isPlaying: false,
+            isPaused: false,
+            isProcessingAction: false,
+            timeLeft: 60,
+            skipsUsedInRound: 0,
+            timerInterval: null,
+            countdownInterval: null,
+            currentWord: '',
+            roundHistory: [], // { word, status: 'correct' | 'skip' }
+
+            // Kipp-Steuerung & Nullpunkt-Kalibrierung
+            baselineZ: 0,
+            calibrationSamples: [],
+            isCalibrating: false,
+            lastRawNormZ: 0,
+            tiltLocked: false,
+            lastTiltTime: 0,
+
+            // Custom-Modal Bearbeitungs-ID
+            editingCustomId: null,
+            selectedCustomEmoji: '✍️'
+        };
+
+        function loadPersistedData() {
+            try {
+                const savedCats = localStorage.getItem(STORAGE_KEYS.CUSTOM_CATS);
+                if (savedCats) state.customCategories = JSON.parse(savedCats);
+            } catch (_) {}
+
+            try {
+                const savedUsed = localStorage.getItem(STORAGE_KEYS.USED_WORDS);
+                if (savedUsed) {
+                    const parsed = JSON.parse(savedUsed);
+                    Object.keys(parsed).forEach(k => {
+                        state.usedWordsByCategory[k] = new Set(parsed[k]);
+                    });
+                }
+            } catch (_) {}
+
+            try {
+                const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+                if (savedSettings) {
+                    const s = JSON.parse(savedSettings);
+                    if (typeof s.roundDuration === 'number') state.roundDuration = s.roundDuration;
+                    if (typeof s.tiltEnabled === 'boolean') state.tiltEnabled = s.tiltEnabled;
+                    if (typeof s.invertTilt === 'boolean') state.invertTilt = s.invertTilt;
+                    if (typeof s.vibrationEnabled === 'boolean') state.vibrationEnabled = s.vibrationEnabled;
+                    if (typeof s.soundEnabled === 'boolean') {
+                        state.soundEnabled = s.soundEnabled;
+                        sound.enabled = s.soundEnabled;
+                    }
+                    if (typeof s.skipLimit === 'number') state.skipLimit = s.skipLimit;
+                    if (typeof s.skipPenalty === 'boolean') state.skipPenalty = s.skipPenalty;
+                }
+            } catch (_) {}
+        }
+
+        function saveCustomCategories() {
+            try { localStorage.setItem(STORAGE_KEYS.CUSTOM_CATS, JSON.stringify(state.customCategories)); } catch (_) {}
+        }
+
+        function saveUsedWords() {
+            try {
+                const serializable = {};
+                Object.keys(state.usedWordsByCategory).forEach(k => {
+                    serializable[k] = [...state.usedWordsByCategory[k]];
+                });
+                localStorage.setItem(STORAGE_KEYS.USED_WORDS, JSON.stringify(serializable));
+            } catch (_) {}
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({
+                    roundDuration: state.roundDuration,
+                    tiltEnabled: state.tiltEnabled,
+                    invertTilt: state.invertTilt,
+                    vibrationEnabled: state.vibrationEnabled,
+                    soundEnabled: state.soundEnabled,
+                    skipLimit: state.skipLimit,
+                    skipPenalty: state.skipPenalty
+                }));
+            } catch (_) {}
+        }
+
+        /**
+         * =================================================================
+         * 5. DOM-ELEMENTE
+         * =================================================================
+         */
+        const screens = {
+            home: document.getElementById('screen-home'),
+            countdown: document.getElementById('screen-countdown'),
+            play: document.getElementById('screen-play'),
+            results: document.getElementById('screen-results'),
+            podium: document.getElementById('screen-podium')
+        };
+
+        const els = {
+            categoriesGrid: document.getElementById('categories-grid'),
+            categoryCountBadge: document.getElementById('category-count-badge'),
+            quickToggleTilt: document.getElementById('quick-toggle-tilt'),
+            quickTiltLabel: document.getElementById('quick-tilt-label'),
+            quickToggleSound: document.getElementById('quick-toggle-sound'),
+            quickSoundIcon: document.getElementById('quick-sound-icon'),
+            activeRulesBadge: document.getElementById('active-rules-badge'),
+            // Mode & Team
+            modeBtnSolo: document.getElementById('mode-btn-solo'),
+            modeBtnTeam: document.getElementById('mode-btn-team'),
+            teamActiveBanner: document.getElementById('team-active-banner'),
+            teamTurnDot: document.getElementById('team-turn-dot'),
+            teamRoundInfo: document.getElementById('team-round-info'),
+            teamTurnTitle: document.getElementById('team-turn-title'),
+            teamMiniScoreboard: document.getElementById('team-mini-scoreboard'),
+            // Countdown
+            countdownTeamBanner: document.getElementById('countdown-team-banner'),
+            countdownCategoryBadge: document.getElementById('countdown-category-badge'),
+            countdownRuleBanner: document.getElementById('countdown-rule-banner'),
+            countdownNumber: document.getElementById('countdown-number'),
+            countdownHint: document.getElementById('countdown-hint'),
+            // Play
+            playTimer: document.getElementById('play-timer'),
+            playProgress: document.getElementById('play-progress'),
+            playScore: document.getElementById('play-score'),
+            playSkipsHud: document.getElementById('play-skips-hud'),
+            playCategoryLabel: document.getElementById('play-category-label'),
+            playWord: document.getElementById('play-word'),
+            tiltIndicator: document.getElementById('tilt-indicator'),
+            tiltVisualDot: document.getElementById('tilt-visual-dot'),
+            feedbackOverlay: document.getElementById('feedback-overlay'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackText: document.getElementById('feedback-text'),
+            pauseOverlay: document.getElementById('pause-overlay'),
+            // Results
+            resultEmoji: document.getElementById('result-emoji'),
+            resultCategory: document.getElementById('result-category'),
+            resultScore: document.getElementById('result-score'),
+            resultScoreBreakdown: document.getElementById('result-score-breakdown'),
+            resultComment: document.getElementById('result-comment'),
+            resultCorrectCount: document.getElementById('result-correct-count'),
+            resultSkipCount: document.getElementById('result-skip-count'),
+            resultWordsList: document.getElementById('result-words-list'),
+            resultActionsSolo: document.getElementById('result-actions-solo'),
+            resultActionsTeam: document.getElementById('result-actions-team'),
+            btnTeamNext: document.getElementById('btn-team-next'),
+            // Podium
+            podiumWinnerTitle: document.getElementById('podium-winner-title'),
+            podiumRankingList: document.getElementById('podium-ranking-list'),
+            confettiCanvas: document.getElementById('confetti-canvas'),
+            // Modals
+            modalSettings: document.getElementById('modal-settings'),
+            modalTeamSetup: document.getElementById('modal-team-setup'),
+            teamNamesInputs: document.getElementById('team-names-inputs'),
+            modalCustom: document.getElementById('modal-custom'),
+            customModalTitle: document.getElementById('custom-modal-title'),
+            customCatName: document.getElementById('custom-cat-name'),
+            customEmojiPicker: document.getElementById('custom-emoji-picker'),
+            customWordsInput: document.getElementById('custom-words-input'),
+            customError: document.getElementById('custom-error'),
+            // Settings Toggles
+            toggleTilt: document.getElementById('toggle-tilt'),
+            toggleTiltKnob: document.getElementById('toggle-tilt-knob'),
+            toggleInvertTilt: document.getElementById('toggle-invert-tilt'),
+            toggleInvertTiltKnob: document.getElementById('toggle-invert-tilt-knob'),
+            toggleVibration: document.getElementById('toggle-vibration'),
+            toggleVibrationKnob: document.getElementById('toggle-vibration-knob'),
+            toggleSoundModal: document.getElementById('toggle-sound-modal'),
+            toggleSoundKnob: document.getElementById('toggle-sound-knob'),
+            toggleSkipPenalty: document.getElementById('toggle-skip-penalty'),
+            toggleSkipPenaltyKnob: document.getElementById('toggle-skip-penalty-knob'),
+            // Toast
+            toastBox: document.getElementById('toast-box'),
+            toastMessage: document.getElementById('toast-message')
+        };
+
+        /**
+         * =================================================================
+         * 6. HILFSFUNKTIONEN
+         * =================================================================
+         */
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[name].classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            els.toastMessage.textContent = msg;
+            els.toastBox.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => els.toastBox.classList.add('opacity-0'), 2600);
+        }
+
+        function toggleFullscreen() {
+            const docEl = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => showToast('Vollbild wird hier nicht unterstützt.'));
+                else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+                else showToast('Vollbild wird von diesem Browser nicht unterstützt.');
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        function getAllCategories() {
+            return [...BUILTIN_CATEGORIES, ...state.customCategories];
+        }
+
+        function getCategoryPool(cat) {
+            if (cat.isMix) {
+                let pool = [];
+                BUILTIN_CATEGORIES.forEach(c => {
+                    if (!c.isMix && (!c.isAdult || state.mixIncludeAdult)) {
+                        pool = pool.concat(c.words);
+                    }
+                });
+                return pool;
+            }
+            return [...cat.words];
+        }
+
+        function getNextWord(cat) {
+            const fullPool = getCategoryPool(cat);
+            if (!state.usedWordsByCategory[cat.id]) {
+                state.usedWordsByCategory[cat.id] = new Set();
+            }
+            const used = state.usedWordsByCategory[cat.id];
+            let available = fullPool.filter(w => !used.has(w));
+
+            if (available.length === 0) {
+                used.clear();
+                available = fullPool;
+                showToast(`🔄 Alle Wörter in „${cat.title}“ gespielt – Stapel neu gemischt!`);
+            }
+
+            const randomWord = available[Math.floor(Math.random() * available.length)];
+            used.add(randomWord);
+            saveUsedWords();
+            return randomWord;
+        }
+
+        function calculateRoundScore(history) {
+            const correct = history.filter(i => i.status === 'correct').length;
+            const skips = history.filter(i => i.status === 'skip').length;
+            const penalty = state.skipPenalty ? skips : 0;
+            return {
+                correct,
+                skips,
+                penalty,
+                total: Math.max(0, correct - penalty)
+            };
+        }
+
+        function applyWordFontSize(word) {
+            els.playWord.classList.remove('game-word-short', 'game-word-medium', 'game-word-long');
+            const len = word.length;
+            const longestToken = Math.max(...word.split(/\s+/).map(t => t.length));
+            if (len <= 10 && longestToken <= 10) {
+                els.playWord.classList.add('game-word-short');
+            } else if (len <= 18 && longestToken <= 14) {
+                els.playWord.classList.add('game-word-medium');
+            } else {
+                els.playWord.classList.add('game-word-long');
+            }
+        }
+
+        /**
+         * =================================================================
+         * 7. KATEGORIEN & TEAM-BANNER RENDERN
+         * =================================================================
+         */
+        function renderCategories() {
+            els.categoriesGrid.innerHTML = '';
+            const allCats = getAllCategories();
+
+            const filtered = allCats.filter(cat => {
+                if (state.activeFilter === 'all') return true;
+                if (cat.isMix) return false;
+                if (state.activeFilter === 'custom') return cat.isCustom;
+                return cat.group === state.activeFilter;
+            });
+
+            els.categoryCountBadge.textContent = `${filtered.length} ${filtered.length === 1 ? 'Kategorie' : 'Kategorien'}`;
+
+            // Im Filter "Eigene": Button zum schnellen Erstellen anzeigen
+            if (state.activeFilter === 'custom') {
+                const addCard = document.createElement('div');
+                addCard.className = 'category-card rounded-3xl p-5 cursor-pointer bg-slate-900/70 border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 flex flex-col items-center justify-center text-center min-h-[145px] gap-2';
+                addCard.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-2xl font-black">＋</div>
+                    <div class="font-extrabold text-cyan-200">Neue eigene Kategorie</div>
+                    <div class="text-xs text-slate-400">Dauerhaft im Browser gespeichert</div>
+                `;
+                addCard.addEventListener('click', () => openCustomModal());
+                els.categoriesGrid.appendChild(addCard);
+            }
+
+            filtered.forEach(cat => {
+                const card = document.createElement('div');
+                card.className = `category-card relative overflow-hidden rounded-3xl p-5 cursor-pointer bg-gradient-to-br ${cat.gradient || 'from-cyan-600 to-blue-700'} shadow-xl border border-white/15 flex flex-col justify-between min-h-[145px]`;
+
+                const usedCount = state.usedWordsByCategory[cat.id] ? state.usedWordsByCategory[cat.id].size : 0;
+                const totalCount = cat.isMix ? getCategoryPool(cat).length : cat.words.length;
+                const progressText = cat.isMix
+                    ? (state.mixIncludeAdult ? 'Alle inkl. 16+' : 'Alle normalen')
+                    : (usedCount > 0 ? `${usedCount}/${totalCount} gespielt` : `${totalCount} Begriffe`);
+
+                let topBadge = '';
+                if (cat.isAdult) {
+                    topBadge = `<span class="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-red-600 border border-white/40 text-[11px] font-black tracking-wider text-white shadow-lg">16+</span>`;
+                } else if (cat.specialHint) {
+                    topBadge = `<span class="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-black/40 border border-white/30 text-[10px] font-extrabold tracking-wide text-amber-200 backdrop-blur-sm shadow">${cat.specialHint}</span>`;
+                } else if (cat.isCustom) {
+                    topBadge = `
+                        <div class="absolute top-3 right-3 flex items-center gap-1" onclick="event.stopPropagation()">
+                            <button class="btn-edit-custom w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 flex items-center justify-center text-xs" title="Bearbeiten">✏️</button>
+                            <button class="btn-delete-custom w-8 h-8 rounded-full bg-black/35 hover:bg-rose-600 flex items-center justify-center text-xs" title="Löschen">🗑️</button>
+                        </div>
+                    `;
+                }
+
+                let mixToggleHtml = '';
+                if (cat.isMix) {
+                    mixToggleHtml = `
+                        <div class="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between" onclick="event.stopPropagation()">
+                            <span class="text-xs font-bold text-white/95">🔥 FSK 16 einbeziehen</span>
+                            <button id="toggle-mix-adult" role="switch" aria-checked="${state.mixIncludeAdult}" class="relative inline-flex h-6 w-11 items-center rounded-full ${state.mixIncludeAdult ? 'bg-red-500' : 'bg-black/40'} transition-colors focus:outline-none">
+                                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${state.mixIncludeAdult ? 'translate-x-6' : 'translate-x-1'} shadow"></span>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    ${topBadge}
+                    <div class="flex items-start gap-3.5">
+                        <div class="text-4xl bg-black/20 w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 backdrop-blur-sm shadow-inner">
+                            ${cat.icon}
+                        </div>
+                        <div class="${topBadge ? 'pr-16' : 'pr-4'}">
+                            <h3 class="text-xl font-black text-white leading-tight drop-shadow-sm">${cat.title}</h3>
+                            <p class="text-xs sm:text-sm text-white/85 font-medium mt-0.5">${cat.subtitle || 'Eigene Wortliste'}</p>
+                        </div>
+                    </div>
+                    ${mixToggleHtml || `
+                        <div class="mt-4 flex items-center justify-between text-xs font-bold text-white/90">
+                            <span class="bg-black/20 px-2.5 py-1 rounded-lg backdrop-blur-sm">${progressText}</span>
+                            <span class="flex items-center gap-1">Spielen →</span>
+                        </div>
+                    `}
+                `;
+
+                card.addEventListener('click', () => prepareAndStartCategory(cat));
+                els.categoriesGrid.appendChild(card);
+
+                if (cat.isMix) {
+                    card.querySelector('#toggle-mix-adult').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        state.mixIncludeAdult = !state.mixIncludeAdult;
+                        if (state.usedWordsByCategory['mix']) state.usedWordsByCategory['mix'].clear();
+                        renderCategories();
+                    });
+                }
+
+                if (cat.isCustom) {
+                    card.querySelector('.btn-edit-custom').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openCustomModal(cat);
+                    });
+                    card.querySelector('.btn-delete-custom').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        state.customCategories = state.customCategories.filter(c => c.id !== cat.id);
+                        saveCustomCategories();
+                        renderCategories();
+                        showToast(`Kategorie „${cat.title}“ gelöscht.`);
+                    });
+                }
+            });
+        }
+
+        function renderTeamBanner() {
+            if (!state.teamModeActive || state.gameMode !== 'team') {
+                els.teamActiveBanner.classList.add('hidden');
+                return;
+            }
+            els.teamActiveBanner.classList.remove('hidden');
+            const activeTeam = state.teams[state.currentTeamIdx];
+            const color = TEAM_COLORS[activeTeam.colorIdx];
+
+            els.teamTurnDot.className = `w-4 h-4 rounded-full ${color.bg} ring-4 ring-white/20 shrink-0`;
+            els.teamRoundInfo.textContent = `Runde ${state.currentTeamRound} von ${state.totalTeamRounds}`;
+            els.teamTurnTitle.textContent = `${activeTeam.name} ist dran!`;
+
+            els.teamMiniScoreboard.innerHTML = '';
+            state.teams.forEach((team, idx) => {
+                const c = TEAM_COLORS[team.colorIdx];
+                const isActive = idx === state.currentTeamIdx;
+                const box = document.createElement('div');
+                box.className = `rounded-2xl px-3 py-2 border transition ${
+                    isActive ? `${c.border} bg-white/15 shadow-lg` : 'border-white/10 bg-slate-950/60 opacity-75'
+                }`;
+                box.innerHTML = `
+                    <div class="flex items-center gap-1.5 text-xs font-bold ${c.text} truncate">
+                        <span class="w-2 h-2 rounded-full ${c.bg} shrink-0"></span>
+                        <span class="truncate">${team.name}</span>
+                    </div>
+                    <div class="text-xl font-black font-display text-white mt-0.5">${team.score} <span class="text-[10px] text-slate-400 font-semibold">Pkt</span></div>
+                `;
+                els.teamMiniScoreboard.appendChild(box);
+            });
+        }
+
+        /**
+         * =================================================================
+         * 8. SENSOR-BERECHTIGUNG, KALIBRIERUNG & SPIELSTART
+         * =================================================================
+         */
+        async function requestMotionSensorPermission() {
+            if (typeof window.DeviceMotionEvent === 'undefined') {
+                showToast('Keine Bewegungssensoren erkannt – Tippen ist aktiv!');
+                return false;
+            }
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                showToast('Sensoren benötigen HTTPS – nutze einfach die Tipp-Flächen!');
+                return false;
+            }
+            if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                try {
+                    const perm = await DeviceMotionEvent.requestPermission();
+                    if (perm !== 'granted') {
+                        showToast('Sensor-Zugriff abgelehnt – Tippen bleibt aktiv!');
+                        return false;
+                    }
+                } catch (_) {
+                    showToast('Sensor konnte nicht freigegeben werden.');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function prepareAndStartCategory(category) {
+            sound.init();
+            state.currentCategory = category;
+
+            if (state.tiltEnabled) {
+                const granted = await requestMotionSensorPermission();
+                if (!granted && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    state.tiltEnabled = false;
+                    syncSettingsUI();
+                }
+            }
+            startCountdown();
+        }
+
+        function startCountdown() {
+            state.isCountingDown = true;
+            state.calibrationSamples = [];
+            state.isCalibrating = state.tiltEnabled;
+            requestWakeLock();
+
+            showScreen('countdown');
+            els.countdownCategoryBadge.textContent = `${state.currentCategory.icon} ${state.currentCategory.title}`;
+
+            if (state.teamModeActive && state.gameMode === 'team') {
+                const activeTeam = state.teams[state.currentTeamIdx];
+                els.countdownTeamBanner.textContent = `🏆 ${activeTeam.name} – Runde ${state.currentTeamRound}/${state.totalTeamRounds}`;
+                els.countdownTeamBanner.classList.remove('hidden');
+            } else {
+                els.countdownTeamBanner.classList.add('hidden');
+            }
+
+            if (state.currentCategory.ruleBanner) {
+                els.countdownRuleBanner.textContent = state.currentCategory.ruleBanner;
+                els.countdownRuleBanner.classList.remove('hidden');
+            } else {
+                els.countdownRuleBanner.classList.add('hidden');
+            }
+
+            els.countdownHint.innerHTML = state.tiltEnabled
+                ? 'Handy an die Stirn halten – <span class="text-cyan-300 font-bold">Nullpunkt wird kalibriert…</span>'
+                : 'Tippe rechts für <span class="text-emerald-400 font-bold">Richtig</span> oder links für <span class="text-orange-400 font-bold">Überspringen</span>.';
+
+            if (state.tiltEnabled) {
+                window.addEventListener('devicemotion', handleDeviceMotion);
+            }
+
+            let count = 3;
+            updateCountdownDisplay(count);
+            sound.countdownBeep();
+
+            clearInterval(state.countdownInterval);
+            state.countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    updateCountdownDisplay(count);
+                    sound.countdownBeep();
+                } else if (count === 0) {
+                    // Dynamische Nullpunkt-Kalibrierung abschließen
+                    finalizeCalibration();
+                    updateCountdownDisplay('LOS!');
+                    sound.countdownGo();
+                } else {
+                    clearInterval(state.countdownInterval);
+                    state.isCountingDown = false;
+                    startRound();
+                }
+            }, 850);
+        }
+
+        function finalizeCalibration() {
+            state.isCalibrating = false;
+            if (state.calibrationSamples.length > 0) {
+                const sum = state.calibrationSamples.reduce((a, b) => a + b, 0);
+                state.baselineZ = sum / state.calibrationSamples.length;
+            } else {
+                state.baselineZ = 0;
+            }
+        }
+
+        function updateCountdownDisplay(text) {
+            els.countdownNumber.textContent = text;
+            els.countdownNumber.classList.remove('animate-pop');
+            void els.countdownNumber.offsetWidth;
+            els.countdownNumber.classList.add('animate-pop');
+        }
+
+        /**
+         * =================================================================
+         * 9. SPIELRUNDE, PAUSE & KIPP-STEUERUNG
+         * =================================================================
+         */
+        function startRound() {
+            state.isPlaying = true;
+            state.isPaused = false;
+            state.isProcessingAction = false;
+            state.timeLeft = state.roundDuration;
+            state.skipsUsedInRound = 0;
+            state.roundHistory = [];
+            state.tiltLocked = false;
+            state.lastTiltTime = 0;
+
+            els.pauseOverlay.classList.add('hidden');
+            els.playScore.textContent = '0';
+            els.playTimer.textContent = state.timeLeft;
+            els.playProgress.style.width = '100%';
+            els.playCategoryLabel.textContent = `${state.currentCategory.icon} ${state.currentCategory.title}`;
+            updateSkipsHud();
+
+            if (state.tiltEnabled) {
+                els.tiltIndicator.classList.remove('hidden');
+                window.addEventListener('devicemotion', handleDeviceMotion);
+            } else {
+                els.tiltIndicator.classList.add('hidden');
+            }
+
+            showScreen('play');
+            loadNextWord();
+            startTimerInterval();
+        }
+
+        function startTimerInterval() {
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                if (state.isPaused) return;
+                state.timeLeft--;
+                els.playTimer.textContent = Math.max(0, state.timeLeft);
+                const pct = Math.max(0, (state.timeLeft / state.roundDuration) * 100);
+                els.playProgress.style.width = `${pct}%`;
+
+                if (state.timeLeft <= 5 && state.timeLeft > 0) {
+                    sound.countdownBeep();
+                }
+                if (state.timeLeft <= 0) {
+                    endRound();
+                }
+            }, 1000);
+        }
+
+        function updateSkipsHud() {
+            if (state.skipLimit > 0) {
+                const remaining = Math.max(0, state.skipLimit - state.skipsUsedInRound);
+                els.playSkipsHud.textContent = `⏭️ ${remaining} übrig`;
+                els.playSkipsHud.classList.remove('hidden');
+                if (remaining === 0) {
+                    els.playSkipsHud.className = 'ml-2 px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-300 text-[11px] font-extrabold';
+                } else {
+                    els.playSkipsHud.className = 'ml-2 px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[11px] font-extrabold';
+                }
+            } else {
+                els.playSkipsHud.classList.add('hidden');
+            }
+        }
+
+        function loadNextWord() {
+            state.currentWord = getNextWord(state.currentCategory);
+            els.playWord.textContent = state.currentWord;
+            applyWordFontSize(state.currentWord);
+            els.playWord.classList.remove('animate-word');
+            void els.playWord.offsetWidth;
+            els.playWord.classList.add('animate-word');
+        }
+
+        function handleAction(type) {
+            if (!state.isPlaying || state.isPaused || state.isProcessingAction) return;
+
+            // Hausregel: Überspring-Limit prüfen
+            if (type === 'skip' && state.skipLimit > 0 && state.skipsUsedInRound >= state.skipLimit) {
+                sound.limitBuzz();
+                triggerVibration([60, 40, 60]);
+                els.playWord.classList.remove('animate-shake');
+                void els.playWord.offsetWidth;
+                els.playWord.classList.add('animate-shake');
+                showToast('🚫 Überspring-Limit erreicht!');
+                return;
+            }
+
+            state.isProcessingAction = true;
+
+            if (type === 'correct') {
+                state.roundHistory.push({ word: state.currentWord, status: 'correct' });
+                sound.correct();
+                triggerVibration([60]);
+                triggerFeedback('bg-emerald-500/90', '✅', 'RICHTIG!');
+            } else {
+                state.skipsUsedInRound++;
+                updateSkipsHud();
+                state.roundHistory.push({ word: state.currentWord, status: 'skip' });
+                sound.skip();
+                triggerVibration([45, 45, 45]);
+                triggerFeedback('bg-orange-600/90', '⏭️', 'WEITER!');
+            }
+
+            const scoreObj = calculateRoundScore(state.roundHistory);
+            els.playScore.textContent = scoreObj.total;
+
+            setTimeout(() => {
+                if (state.isPlaying && !state.isPaused) {
+                    loadNextWord();
+                    state.isProcessingAction = false;
+                } else {
+                    state.isProcessingAction = false;
+                }
+            }, 560);
+        }
+
+        function triggerFeedback(bgClass, icon, text) {
+            els.feedbackOverlay.className = `pointer-events-none fixed inset-0 z-30 transition-opacity duration-150 flex flex-col items-center justify-center ${bgClass} opacity-100`;
+            els.feedbackIcon.textContent = icon;
+            els.feedbackText.textContent = text;
+
+            setTimeout(() => {
+                els.feedbackOverlay.classList.remove('opacity-100');
+                els.feedbackOverlay.classList.add('opacity-0');
+            }, 480);
+        }
+
+        function handleDeviceMotion(event) {
+            const acc = event.accelerationIncludingGravity;
+            if (!acc || typeof acc.z !== 'number') return;
+
+            let normZ = state.isIOS ? -acc.z : acc.z;
+            if (state.invertTilt) normZ = -normZ;
+            state.lastRawNormZ = normZ;
+
+            // Während des Countdowns Samples für Nullpunkt sammeln
+            if (state.isCalibrating) {
+                state.calibrationSamples.push(normZ);
+                return;
+            }
+
+            if (!state.isPlaying || state.isPaused || !state.tiltEnabled) return;
+
+            const deltaZ = normZ - state.baselineZ;
+
+            // Live-Neigungsanzeige aktualisieren
+            if (els.tiltVisualDot) {
+                const clamped = Math.max(-8.5, Math.min(8.5, deltaZ));
+                const percent = 50 - (clamped / 8.5) * 45;
+                els.tiltVisualDot.style.left = `calc(${percent}% - 10px)`;
+                if (deltaZ <= -5.0) {
+                    els.tiltVisualDot.className = 'absolute top-0 bottom-0 w-5 rounded-full bg-emerald-400 transition-all duration-75';
+                } else if (deltaZ >= 5.0) {
+                    els.tiltVisualDot.className = 'absolute top-0 bottom-0 w-5 rounded-full bg-orange-400 transition-all duration-75';
+                } else {
+                    els.tiltVisualDot.className = 'absolute top-0 bottom-0 w-5 rounded-full bg-cyan-400 transition-all duration-75';
+                }
+            }
+
+            // Hysterese: Sperre lösen, wenn Handy wieder nahe Nullpunkt
+            if (Math.abs(deltaZ) <= 2.3) {
+                state.tiltLocked = false;
+                return;
+            }
+
+            const now = Date.now();
+            if (state.tiltLocked || state.isProcessingAction || (now - state.lastTiltTime < 600)) {
+                return;
+            }
+
+            if (deltaZ <= -5.0) {
+                state.tiltLocked = true;
+                state.lastTiltTime = now;
+                handleAction('correct');
+            } else if (deltaZ >= 5.0) {
+                state.tiltLocked = true;
+                state.lastTiltTime = now;
+                handleAction('skip');
+            }
+        }
+
+        function pauseGame() {
+            if (!state.isPlaying) return;
+            state.isPaused = true;
+            releaseWakeLock();
+            els.pauseOverlay.classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (!state.isPlaying) return;
+            state.isPaused = false;
+            els.pauseOverlay.classList.add('hidden');
+            requestWakeLock();
+        }
+
+        function stopRoundTimersAndSensors() {
+            state.isPlaying = false;
+            state.isCountingDown = false;
+            state.isPaused = false;
+            state.isCalibrating = false;
+            clearInterval(state.timerInterval);
+            clearInterval(state.countdownInterval);
+            window.removeEventListener('devicemotion', handleDeviceMotion);
+            releaseWakeLock();
+        }
+
+        function endRound() {
+            stopRoundTimersAndSensors();
+            sound.timesUp();
+            triggerVibration([150, 80, 150]);
+            renderResults();
+            showScreen('results');
+        }
+
+        /**
+         * =================================================================
+         * 10. AUSWERTUNG & NACHTRÄGLICHE KORREKTUR
+         * =================================================================
+         */
+        function renderResults() {
+            const scoreObj = calculateRoundScore(state.roundHistory);
+
+            els.resultCategory.textContent = state.teamModeActive && state.gameMode === 'team'
+                ? `${state.teams[state.currentTeamIdx].name} • ${state.currentCategory.icon} ${state.currentCategory.title}`
+                : `${state.currentCategory.icon} ${state.currentCategory.title}`;
+
+            els.resultScore.textContent = scoreObj.total;
+            els.resultCorrectCount.textContent = scoreObj.correct;
+            els.resultSkipCount.textContent = scoreObj.skips;
+
+            if (state.skipPenalty && scoreObj.skips > 0) {
+                els.resultScoreBreakdown.textContent = `${scoreObj.correct} Richtig − ${scoreObj.penalty} Abzug (Überspringen)`;
+                els.resultScoreBreakdown.classList.remove('hidden');
+            } else {
+                els.resultScoreBreakdown.classList.add('hidden');
+            }
+
+            let emoji = '😅', comment = 'Aller Anfang ist schwer – nächste Runde wird besser!';
+            if (scoreObj.total >= 15) { emoji = '👑'; comment = 'Absoluter Wahnsinn! Echte Stirnraten-Legenden!'; }
+            else if (scoreObj.total >= 10) { emoji = '🔥'; comment = 'Mega stark! Da rauchen ja schon die Köpfe!'; }
+            else if (scoreObj.total >= 6) { emoji = '🎉'; comment = 'Richtig gute Runde! Weiter so!'; }
+            else if (scoreObj.total >= 3) { emoji = '😄'; comment = 'Solide Leistung – da geht noch mehr!'; }
+
+            els.resultEmoji.textContent = emoji;
+            els.resultComment.textContent = comment;
+
+            // Klickbare Wortliste zur Korrektur
+            els.resultWordsList.innerHTML = '';
+            if (state.roundHistory.length === 0) {
+                els.resultWordsList.innerHTML = `<div class="text-center text-slate-400 text-sm py-6">In dieser Runde wurden keine Wörter gewertet.</div>`;
+            } else {
+                state.roundHistory.forEach((item, idx) => {
+                    const isCorrect = item.status === 'correct';
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = `w-full flex items-center justify-between px-4 py-3 rounded-2xl border transition active:scale-[0.98] ${
+                        isCorrect
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-100 hover:bg-emerald-500/20'
+                            : 'bg-orange-500/10 border-orange-500/30 text-slate-300 hover:bg-orange-500/20'
+                    }`;
+                    row.innerHTML = `
+                        <span class="font-bold text-sm sm:text-base text-left ${isCorrect ? '' : 'line-through opacity-80'}">${item.word}</span>
+                        <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0 ml-2 ${
+                            isCorrect ? 'bg-emerald-500/25 text-emerald-300' : 'bg-orange-500/25 text-orange-300'
+                        }">
+                            ${isCorrect ? '✅ Richtig' : '⏭️ Weiter'}
+                        </span>
+                    `;
+                    row.addEventListener('click', () => {
+                        state.roundHistory[idx].status = isCorrect ? 'skip' : 'correct';
+                        renderResults();
+                    });
+                    els.resultWordsList.appendChild(row);
+                });
+            }
+
+            // Solo vs. Team Buttons
+            if (state.teamModeActive && state.gameMode === 'team') {
+                els.resultActionsSolo.classList.add('hidden');
+                els.resultActionsTeam.classList.remove('hidden');
+                const isLastTurn = (state.currentTeamIdx === state.teams.length - 1) && (state.currentTeamRound === state.totalTeamRounds);
+                els.btnTeamNext.textContent = isLastTurn
+                    ? '🏆 Punkte übernehmen & Zur Siegerehrung!'
+                    : '✅ Punkte übernehmen & Nächstes Team →';
+            } else {
+                els.resultActionsSolo.classList.remove('hidden');
+                els.resultActionsTeam.classList.add('hidden');
+            }
+        }
+
+        /**
+         * =================================================================
+         * 11. TEAM-MODUS & SIEGEREHRUNG (KONFETTI)
+         * =================================================================
+         */
+        function openTeamSetupModal() {
+            renderTeamNameInputs();
+            els.modalTeamSetup.classList.remove('hidden');
+        }
+
+        function renderTeamNameInputs() {
+            els.teamNamesInputs.innerHTML = '';
+            for (let i = 0; i < state.teamSetupCount; i++) {
+                const c = TEAM_COLORS[i];
+                const existingName = state.teams[i] ? state.teams[i].name : DEFAULT_TEAM_NAMES[i];
+                const wrap = document.createElement('div');
+                wrap.className = 'flex items-center gap-2';
+                wrap.innerHTML = `
+                    <span class="w-3.5 h-3.5 rounded-full ${c.bg} shrink-0"></span>
+                    <input type="text" data-teamidx="${i}" value="${existingName}" maxlength="22" class="team-name-input w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-fuchsia-400">
+                `;
+                els.teamNamesInputs.appendChild(wrap);
+            }
+        }
+
+        function startTeamMode() {
+            const inputs = document.querySelectorAll('.team-name-input');
+            state.teams = [];
+            inputs.forEach((inp, idx) => {
+                const val = inp.value.trim() || DEFAULT_TEAM_NAMES[idx];
+                state.teams.push({ name: val, score: 0, colorIdx: idx });
+            });
+            state.totalTeamRounds = state.teamSetupRounds;
+            state.currentTeamIdx = 0;
+            state.currentTeamRound = 1;
+            state.gameMode = 'team';
+            state.teamModeActive = true;
+
+            els.modalTeamSetup.classList.add('hidden');
+            syncModeButtonsUI();
+            renderTeamBanner();
+            showToast(`🏆 Team-Modus gestartet! ${state.teams[0].name} beginnt.`);
+        }
+
+        function advanceTeamTurn() {
+            const scoreObj = calculateRoundScore(state.roundHistory);
+            state.teams[state.currentTeamIdx].score += scoreObj.total;
+
+            const isLastTeam = state.currentTeamIdx === state.teams.length - 1;
+            const isLastRound = state.currentTeamRound === state.totalTeamRounds;
+
+            if (isLastTeam && isLastRound) {
+                showVictoryPodium();
+                return;
+            }
+
+            if (isLastTeam) {
+                state.currentTeamIdx = 0;
+                state.currentTeamRound++;
+            } else {
+                state.currentTeamIdx++;
+            }
+
+            renderTeamBanner();
+            renderCategories();
+            showScreen('home');
+        }
+
+        let confettiAnimId = null;
+        function showVictoryPodium() {
+            const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+            const topScore = sorted[0].score;
+            const winners = sorted.filter(t => t.score === topScore);
+
+            els.podiumWinnerTitle.textContent = winners.length > 1
+                ? `Unentschieden: ${winners.map(w => w.name).join(' & ')}!`
+                : `${winners[0].name} gewinnt!`;
+
+            const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+            els.podiumRankingList.innerHTML = '';
+            sorted.forEach((team, idx) => {
+                const c = TEAM_COLORS[team.colorIdx];
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between px-4 py-3.5 rounded-2xl border ${
+                    idx === 0 ? 'bg-amber-500/20 border-amber-400/50 shadow-lg' : 'bg-slate-950/70 border-white/10'
+                }`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${medals[idx] || ''}</span>
+                        <div>
+                            <div class="font-extrabold text-white flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${c.bg}"></span>
+                                ${team.name}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="font-display text-2xl font-black text-amber-300">${team.score} <span class="text-xs text-slate-400">Pkt</span></div>
+                `;
+                els.podiumRankingList.appendChild(row);
+            });
+
+            showScreen('podium');
+            sound.fanfare();
+            startConfetti();
+        }
+
+        function startConfetti() {
+            const canvas = els.confettiCanvas;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const colors = ['#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#10b981'];
+            const pieces = Array.from({ length: 90 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * -canvas.height,
+                w: 8 + Math.random() * 6,
+                h: 5 + Math.random() * 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vy: 2 + Math.random() * 3.5,
+                vx: (Math.random() - 0.5) * 2,
+                rot: Math.random() * Math.PI * 2,
+                vrot: (Math.random() - 0.5) * 0.15
+            }));
+
+            cancelAnimationFrame(confettiAnimId);
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.rot += p.vrot;
+                    if (p.y > canvas.height) { p.y = -15; p.x = Math.random() * canvas.width; }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        function stopConfetti() {
+            cancelAnimationFrame(confettiAnimId);
+        }
+
+        /**
+         * =================================================================
+         * 12. EIGENE KATEGORIEN MODAL
+         * =================================================================
+         */
+        function renderEmojiPicker() {
+            els.customEmojiPicker.innerHTML = '';
+            CUSTOM_EMOJIS.forEach(em => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = em;
+                btn.className = `w-10 h-10 rounded-xl text-xl flex items-center justify-center transition ${
+                    state.selectedCustomEmoji === em ? 'bg-cyan-500/30 border-2 border-cyan-400 scale-105' : 'bg-slate-950 border border-white/10 hover:bg-white/10'
+                }`;
+                btn.addEventListener('click', () => {
+                    state.selectedCustomEmoji = em;
+                    renderEmojiPicker();
+                });
+                els.customEmojiPicker.appendChild(btn);
+            });
+        }
+
+        function openCustomModal(catToEdit = null) {
+            els.customError.classList.add('hidden');
+            if (catToEdit) {
+                state.editingCustomId = catToEdit.id;
+                state.selectedCustomEmoji = catToEdit.icon || '✍️';
+                els.customModalTitle.innerHTML = '<span>✏️</span> Kategorie bearbeiten';
+                els.customCatName.value = catToEdit.title;
+                els.customWordsInput.value = catToEdit.words.join('\n');
+            } else {
+                state.editingCustomId = null;
+                state.selectedCustomEmoji = '✍️';
+                els.customModalTitle.innerHTML = '<span>✍️</span> Eigene Kategorie erstellen';
+                els.customCatName.value = '';
+                els.customWordsInput.value = '';
+            }
+            renderEmojiPicker();
+            els.modalCustom.classList.remove('hidden');
+            els.customCatName.focus();
+        }
+
+        /**
+         * =================================================================
+         * 13. UI-SYNCHRONISATION & EVENT-LISTENER
+         * =================================================================
+         */
+        function setSwitchUI(btn, knob, checked, activeBg = 'bg-emerald-500') {
+            btn.setAttribute('aria-checked', String(checked));
+            btn.classList.remove('bg-slate-700', 'bg-emerald-500', 'bg-fuchsia-500', 'bg-amber-500');
+            btn.classList.add(checked ? activeBg : 'bg-slate-700');
+            knob.classList.toggle('translate-x-6', checked);
+            knob.classList.toggle('translate-x-1', !checked);
+        }
+
+        function syncSettingsUI() {
+            setSwitchUI(els.toggleTilt, els.toggleTiltKnob, state.tiltEnabled, 'bg-emerald-500');
+            setSwitchUI(els.toggleInvertTilt, els.toggleInvertTiltKnob, state.invertTilt, 'bg-fuchsia-500');
+            setSwitchUI(els.toggleVibration, els.toggleVibrationKnob, state.vibrationEnabled, 'bg-emerald-500');
+            setSwitchUI(els.toggleSoundModal, els.toggleSoundKnob, state.soundEnabled, 'bg-emerald-500');
+            setSwitchUI(els.toggleSkipPenalty, els.toggleSkipPenaltyKnob, state.skipPenalty, 'bg-amber-500');
+
+            // Schnell-Schalter auf Home
+            els.quickTiltLabel.textContent = state.tiltEnabled ? 'Kippen An' : 'Kippen Aus';
+            els.quickToggleTilt.className = state.tiltEnabled
+                ? 'px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1.5'
+                : 'px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-slate-400 text-xs font-bold transition flex items-center gap-1.5';
+
+            els.quickSoundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+
+            // Hausregeln-Badge
+            if (state.skipLimit > 0 || state.skipPenalty) {
+                els.activeRulesBadge.classList.remove('hidden');
+            } else {
+                els.activeRulesBadge.classList.add('hidden');
+            }
+
+            // Rundenzeit-Buttons
+            document.querySelectorAll('.time-btn').forEach(b => {
+                const isSel = parseInt(b.dataset.time, 10) === state.roundDuration;
+                b.className = isSel
+                    ? 'time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow'
+                    : 'time-btn py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:bg-white/10';
+            });
+
+            // Überspring-Limit Buttons
+            document.querySelectorAll('.skiplimit-btn').forEach(b => {
+                const isSel = parseInt(b.dataset.skiplimit, 10) === state.skipLimit;
+                b.className = isSel
+                    ? 'skiplimit-btn py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white'
+                    : 'skiplimit-btn py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-white/10';
+            });
+        }
+
+        function syncModeButtonsUI() {
+            if (state.gameMode === 'team') {
+                els.modeBtnTeam.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md';
+                els.modeBtnSolo.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-300 hover:bg-white/10';
+            } else {
+                els.modeBtnSolo.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md';
+                els.modeBtnTeam.className = 'py-2.5 rounded-xl text-sm font-extrabold transition-all text-slate-300 hover:bg-white/10';
+            }
+        }
+
+        // Event-Listener: Vollbild
+        document.getElementById('btn-fullscreen-home').addEventListener('click', toggleFullscreen);
+        document.getElementById('btn-fullscreen-play').addEventListener('click', toggleFullscreen);
+
+        // Event-Listener: Modus-Wechsel
+        els.modeBtnSolo.addEventListener('click', () => {
+            state.gameMode = 'solo';
+            state.teamModeActive = false;
+            syncModeButtonsUI();
+            renderTeamBanner();
+        });
+        els.modeBtnTeam.addEventListener('click', () => {
+            if (!state.teamModeActive) openTeamSetupModal();
+            else {
+                state.gameMode = 'team';
+                syncModeButtonsUI();
+                renderTeamBanner();
+            }
+        });
+        document.getElementById('btn-edit-teams').addEventListener('click', openTeamSetupModal);
+        document.getElementById('btn-close-team-setup').addEventListener('click', () => els.modalTeamSetup.classList.add('hidden'));
+        document.getElementById('btn-start-team-game').addEventListener('click', startTeamMode);
+
+        document.querySelectorAll('.teamcount-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.teamSetupCount = parseInt(btn.dataset.teamcount, 10);
+                document.querySelectorAll('.teamcount-btn').forEach(b => {
+                    b.className = b === btn
+                        ? 'teamcount-btn py-2 rounded-lg text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white'
+                        : 'teamcount-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10';
+                });
+                renderTeamNameInputs();
+            });
+        });
+
+        document.querySelectorAll('.teamrounds-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.teamSetupRounds = parseInt(btn.dataset.teamrounds, 10);
+                document.querySelectorAll('.teamrounds-btn').forEach(b => {
+                    b.className = b === btn
+                        ? 'teamrounds-btn py-2 rounded-lg text-sm font-bold bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white'
+                        : 'teamrounds-btn py-2 rounded-lg text-sm font-bold text-slate-300 hover:bg-white/10';
+                });
+            });
+        });
+
+        // Event-Listener: Rundenzeit
+        document.querySelectorAll('.time-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.roundDuration = parseInt(btn.dataset.time, 10);
+                saveSettings();
+                syncSettingsUI();
+            });
+        });
+
+        // Event-Listener: Filterleiste
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeFilter = btn.dataset.filter;
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    const f = b.dataset.filter;
+                    if (f === 'adult') b.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-red-500/20 border border-red-500/40 text-red-300 hover:bg-red-500/30';
+                    else if (f === 'custom') b.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/30';
+                    else b.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-white/10 text-slate-300 hover:bg-white/15';
+                });
+                if (state.activeFilter === 'adult') btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-lg';
+                else if (state.activeFilter === 'custom') btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg';
+                else btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg';
+                renderCategories();
+            });
+        });
+
+        // Event-Listener: Einstellungen Modal
+        document.getElementById('btn-open-settings').addEventListener('click', () => els.modalSettings.classList.remove('hidden'));
+        document.getElementById('btn-close-settings').addEventListener('click', () => els.modalSettings.classList.add('hidden'));
+        document.getElementById('btn-done-settings').addEventListener('click', () => els.modalSettings.classList.add('hidden'));
+
+        async function toggleTiltHandler() {
+            state.tiltEnabled = !state.tiltEnabled;
+            saveSettings();
+            syncSettingsUI();
+            if (state.tiltEnabled) {
+                const granted = await requestMotionSensorPermission();
+                if (granted) showToast('Kipp-Steuerung aktiviert!');
+            } else {
+                showToast('Kipp-Steuerung deaktiviert – Tippen bleibt aktiv.');
+            }
+        }
+        els.toggleTilt.addEventListener('click', toggleTiltHandler);
+        els.quickToggleTilt.addEventListener('click', toggleTiltHandler);
+
+        els.toggleInvertTilt.addEventListener('click', () => {
+            state.invertTilt = !state.invertTilt;
+            saveSettings();
+            syncSettingsUI();
+        });
+
+        els.toggleVibration.addEventListener('click', () => {
+            state.vibrationEnabled = !state.vibrationEnabled;
+            saveSettings();
+            syncSettingsUI();
+            if (state.vibrationEnabled) triggerVibration([50]);
+        });
+
+        function toggleSoundHandler() {
+            state.soundEnabled = !state.soundEnabled;
+            sound.enabled = state.soundEnabled;
+            saveSettings();
+            syncSettingsUI();
+            if (state.soundEnabled) sound.countdownBeep();
+        }
+        els.toggleSoundModal.addEventListener('click', toggleSoundHandler);
+        els.quickToggleSound.addEventListener('click', toggleSoundHandler);
+
+        document.querySelectorAll('.skiplimit-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.skipLimit = parseInt(btn.dataset.skiplimit, 10);
+                saveSettings();
+                syncSettingsUI();
+            });
+        });
+
+        els.toggleSkipPenalty.addEventListener('click', () => {
+            state.skipPenalty = !state.skipPenalty;
+            saveSettings();
+            syncSettingsUI();
+        });
+
+        document.getElementById('btn-reset-memory').addEventListener('click', () => {
+            state.usedWordsByCategory = {};
+            saveUsedWords();
+            renderCategories();
+            showToast('🗑️ Alle gespielten Wörter zurückgesetzt!');
+        });
+
+        // Event-Listener: Eigene Kategorie Modal
+        document.getElementById('btn-open-custom').addEventListener('click', () => openCustomModal());
+        document.getElementById('btn-close-custom').addEventListener('click', () => els.modalCustom.classList.add('hidden'));
+        document.getElementById('btn-cancel-custom').addEventListener('click', () => els.modalCustom.classList.add('hidden'));
+
+        document.getElementById('btn-save-custom').addEventListener('click', () => {
+            const name = els.customCatName.value.trim();
+            const parsed = els.customWordsInput.value
+                .split(/[\n,]+/)
+                .map(w => w.trim())
+                .filter(w => w.length > 0);
+            const uniqueWords = [...new Set(parsed)];
+
+            if (!name || uniqueWords.length < 3) {
+                els.customError.classList.remove('hidden');
+                return;
+            }
+
+            if (state.editingCustomId) {
+                const idx = state.customCategories.findIndex(c => c.id === state.editingCustomId);
+                if (idx !== -1) {
+                    state.customCategories[idx].title = name;
+                    state.customCategories[idx].icon = state.selectedCustomEmoji;
+                    state.customCategories[idx].words = uniqueWords;
+                }
+                showToast(`✏️ Kategorie „${name}“ aktualisiert!`);
+            } else {
+                state.customCategories.push({
+                    id: 'custom_' + Date.now(),
+                    title: name,
+                    subtitle: 'Eigene Kategorie',
+                    icon: state.selectedCustomEmoji,
+                    group: 'custom',
+                    gradient: 'from-cyan-600 via-blue-600 to-indigo-700',
+                    isCustom: true,
+                    words: uniqueWords
+                });
+                showToast(`💾 Kategorie „${name}“ gespeichert!`);
+            }
+
+            saveCustomCategories();
+            els.modalCustom.classList.add('hidden');
+            renderCategories();
+        });
+
+        // Event-Listener: Spiel, Countdown & Pause
+        document.getElementById('zone-correct').addEventListener('click', () => handleAction('correct'));
+        document.getElementById('zone-skip').addEventListener('click', () => handleAction('skip'));
+        document.getElementById('btn-cancel-countdown').addEventListener('click', () => {
+            stopRoundTimersAndSensors();
+            showScreen('home');
+        });
+        document.getElementById('btn-pause-game').addEventListener('click', pauseGame);
+        document.getElementById('btn-resume-game').addEventListener('click', resumeGame);
+        document.getElementById('btn-recalibrate-pause').addEventListener('click', () => {
+            state.baselineZ = state.lastRawNormZ;
+            showToast('🎯 Aktuelle Haltung als neuer Nullpunkt gespeichert!');
+            resumeGame();
+        });
+        document.getElementById('btn-end-from-pause').addEventListener('click', endRound);
+
+        // Event-Listener: Auswertung & Podium
+        document.getElementById('btn-play-again').addEventListener('click', () => prepareAndStartCategory(state.currentCategory));
+        document.getElementById('btn-back-home').addEventListener('click', () => {
+            renderCategories();
+            showScreen('home');
+        });
+        els.btnTeamNext.addEventListener('click', advanceTeamTurn);
+
+        document.getElementById('btn-podium-rematch').addEventListener('click', () => {
+            stopConfetti();
+            state.teams.forEach(t => t.score = 0);
+            state.currentTeamIdx = 0;
+            state.currentTeamRound = 1;
+            renderTeamBanner();
+            showScreen('home');
+        });
+        document.getElementById('btn-podium-new').addEventListener('click', () => {
+            stopConfetti();
+            state.gameMode = 'solo';
+            state.teamModeActive = false;
+            syncModeButtonsUI();
+            renderTeamBanner();
+            showScreen('home');
+        });
+
+        // Tastatur-Steuerung für Desktop
+        window.addEventListener('keydown', (e) => {
+            if (!state.isPlaying || state.isPaused) return;
+            if (e.code === 'ArrowRight' || e.code === 'Space') {
+                e.preventDefault();
+                handleAction('correct');
+            } else if (e.code === 'ArrowLeft' || e.code === 'KeyX') {
+                e.preventDefault();
+                handleAction('skip');
+            } else if (e.code === 'Escape') {
+                pauseGame();
+            }
+        });
+
+        // Initialisierung
+        window.onload = () => {
+            loadPersistedData();
+            syncSettingsUI();
+            syncModeButtonsUI();
+            renderCategories();
+            renderTeamBanner();
+        };
+    </script>
+</body>
+</html>
